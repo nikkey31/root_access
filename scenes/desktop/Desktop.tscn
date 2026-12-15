@@ -20,7 +20,6 @@
 [ext_resource type="Shader" path="res://shaders/crt_lens.gdshader" id="18_crt"]
 [ext_resource type="Script" path="res://scripts/desktop/crt_cursor.gd" id="19_cursor"]
 [ext_resource type="Texture2D" path="res://assets/icons/browser.png" id="24_browser"]
-[ext_resource type="Texture2D" path="res://assets/icons/games_folder.png" id="26_games"]
 [ext_resource type="PackedScene" path="res://scenes/ui/ThoughtBox.tscn" id="20_thought"]
 [ext_resource type="PackedScene" path="res://scenes/ui/FinalTimerBar.tscn" id="21_timerbar"]
 [ext_resource type="PackedScene" path="res://scenes/ui/ToastBanner.tscn" id="22_toast"]
@@ -190,13 +189,19 @@ icon_texture = ExtResource("8_notes")
 layout_mode = 2
 app_id = "games"
 icon_title = "Игры"
-icon_texture = ExtResource("26_games")
+icon_texture = ExtResource("4_computer")
 
 [node name="RecycleIcon" parent="DesktopSurface/Icons" instance=ExtResource("3_icon_scene")]
 layout_mode = 2
 app_id = "recycle"
 icon_title = "Корзина"
 icon_texture = ExtResource("9_recycle")
+
+[node name="SettingsIcon" parent="DesktopSurface/Icons" instance=ExtResource("3_icon_scene")]
+layout_mode = 2
+app_id = "settings"
+icon_title = "Настройки"
+icon_texture = ExtResource("4_computer")
 
 [node name="WindowLayer" type="Control" parent="DesktopSurface"]
 layout_mode = 1
@@ -432,7 +437,7 @@ autowrap_mode = 2
 
 [node name="ShutdownDialog" type="AcceptDialog" parent="."]
 title = "Завершение работы"
-dialog_text = "Завершение сеанса будет доступно после подключения игрового ядра.\n\nСейчас это макет рабочего стола."
+dialog_text = "Завершить текущий сеанс и вернуться на экран блокировки?"
 ok_button_text = "Отмена"
 exclusive = true
 unresizable = true
@@ -484,10 +489,14 @@ grow_vertical = 2
 mouse_filter = 0
 script = ExtResource("23_input")
 
-[node name="Cursor" type="Control" parent="."]
+[node name="CursorLayer" type="CanvasLayer" parent="."]
+layer = 99
+
+[node name="Cursor" type="Control" parent="CursorLayer"]
 visible = false
 z_index = 4096
-layout_mode = 0
+layout_mode = 3
+anchors_preset = 0
 offset_right = 24.0
 offset_bottom = 24.0
 mouse_filter = 2

@@ -66,7 +66,8 @@ const APPS := [
 	{
 		"id": "games",
 		"title": "Игры",
-		"icon": preload("res://assets/icons/games_folder.png"),
+		"icon": null,
+		"icon_path": "res://assets/icons/games_folder.png",
 		"kind": "folder",
 		"size": Vector2(760, 500),
 		"min_size": Vector2(560, 340),
@@ -79,6 +80,15 @@ const APPS := [
 		"size": Vector2(760, 480),
 		"min_size": Vector2(520, 320),
 	},
+	{
+		"id": "settings",
+		"title": "Настройки",
+		"icon": null,
+		"icon_path": "res://assets/icons/settings.png",
+		"kind": "settings",
+		"size": Vector2(540, 390),
+		"min_size": Vector2(480, 360),
+	},
 ]
 
 ## Скрытые приложения папки C:\ROOT_ACCESS\Игры. В меню «Пуск» они не
@@ -87,7 +97,8 @@ const GAME_APPS := [
 	{
 		"id": "fishing",
 		"title": "Рыбалка",
-		"icon": preload("res://assets/icons/fishing.png"),
+		"icon": null,
+		"icon_path": "res://assets/icons/fishing.png",
 		"kind": "fishing",
 		"size": Vector2(640, 500),
 		"min_size": Vector2(480, 400),
@@ -95,7 +106,8 @@ const GAME_APPS := [
 	{
 		"id": "chess",
 		"title": "Шахматы",
-		"icon": preload("res://assets/icons/chess.png"),
+		"icon": null,
+		"icon_path": "res://assets/icons/chess.png",
 		"kind": "chess",
 		"size": Vector2(720, 600),
 		"min_size": Vector2(620, 520),
@@ -103,7 +115,8 @@ const GAME_APPS := [
 	{
 		"id": "shadow_fight_1",
 		"title": "shadow_fight_1.exe",
-		"icon": preload("res://assets/icons/shadow_fight_1.png"),
+		"icon": null,
+		"icon_path": "res://assets/icons/shadow_fight_1.png",
 		"kind": "shadow_fight_error",
 		"size": Vector2(520, 300),
 		"min_size": Vector2(440, 260),
@@ -137,7 +150,7 @@ const GAME_APPS := [
 @onready var shutdown_dialog: AcceptDialog = $ShutdownDialog
 @onready var crt_layer: CanvasLayer = $CRTLayer
 @onready var crt_effect: ColorRect = $CRTLayer/CRTEffect
-@onready var crt_cursor: Control = $Cursor
+@onready var crt_cursor: Control = $CursorLayer/Cursor
 @onready var input_catcher: Control = $InputCatcher
 @onready var thought_box: ThoughtBox = $ThoughtBox
 @onready var final_timer_bar: FinalTimerBar = $FinalTimerBar
@@ -170,6 +183,12 @@ func _ready() -> void:
 	tray_popup.visible = false
 	start_button.pressed.connect(_on_start_button_pressed)
 	get_viewport().size_changed.connect(_on_viewport_resized)
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		if DisplayServer.get_name() != "headless":
+			crt_enabled = bool(am.get("crt_enabled"))
+		if am.has_signal("crt_setting_changed") and not am.crt_setting_changed.is_connected(set_crt_enabled):
+			am.crt_setting_changed.connect(set_crt_enabled)
 	_apply_crt_settings()
 	_play_audio("start_ambient")
 
@@ -178,6 +197,11 @@ func _build_desktop_icons() -> void:
 		var icon := child as DesktopIcon
 		if icon == null:
 			continue
+		var app := _find_app(icon.app_id)
+		if not app.is_empty():
+			var tex := _get_app_icon(app)
+			if tex != null:
+				icon.icon_texture = tex
 		icon.single_click_opens = single_click_to_open
 		icon.pressed.connect(_on_icon_pressed)
 		icon.activated.connect(_on_icon_activated)
@@ -188,7 +212,7 @@ func _build_start_menu() -> void:
 		var item: StartMenuItem = START_ITEM.instantiate()
 		item.app_id = app["id"]
 		item.item_title = app["title"]
-		item.item_icon = app["icon"]
+		item.item_icon = _get_app_icon(app)
 		item.activated.connect(_on_start_item_activated)
 		start_items.add_child(item)
 	start_search.text_changed.connect(_on_start_search_changed)
@@ -202,6 +226,23 @@ func _connect_tray() -> void:
 	volume.pressed.connect(_on_tray_pressed.bind("volume"))
 	network.pressed.connect(_on_tray_pressed.bind("network"))
 	battery.pressed.connect(_on_tray_pressed.bind("battery"))
+
+	var is_test: bool = get_tree() != null and bool(get_tree().root.get_meta("is_test", false))
+	if not is_test and (not has_node("/root/GameState") or not get_node("/root/GameState").is_os_unlocked):
+		_show_lock_screen()
+
+func _show_lock_screen() -> void:
+	var existing := get_node_or_null("LockScreen")
+	if existing:
+		return
+	var lock_script = load("res://scripts/ui/lock_screen.gd")
+	if lock_script:
+		var lock_screen := Control.new()
+		lock_screen.set_script(lock_script)
+		lock_screen.name = "LockScreen"
+		add_child(lock_screen)
+		if input_catcher:
+			move_child(lock_screen, input_catcher.get_index())
 
 func _update_clock() -> void:
 	time_label.text = "%02d:%02d" % [story_hour, story_minute]
@@ -283,6 +324,8 @@ func _connect_game_state() -> void:
 		gs.thought_triggered.connect(_on_game_thought_triggered)
 	if not gs.notification_triggered.is_connected(_on_game_notification_triggered):
 		gs.notification_triggered.connect(_on_game_notification_triggered)
+	if gs.has_signal("hint_triggered") and not gs.hint_triggered.is_connected(_on_game_hint_triggered):
+		gs.hint_triggered.connect(_on_game_hint_triggered)
 	if not gs.story_time_jump_requested.is_connected(_on_game_time_jump_requested):
 		gs.story_time_jump_requested.connect(_on_game_time_jump_requested)
 	if not gs.timer_started.is_connected(_on_game_timer_started):
@@ -297,6 +340,12 @@ func _connect_game_state() -> void:
 		gs.bribe_triggered.connect(_on_game_bribe_triggered)
 	if gs.has_signal("phishing_triggered") and not gs.phishing_triggered.is_connected(_on_game_phishing_triggered):
 		gs.phishing_triggered.connect(_on_game_phishing_triggered)
+	if gs.has_signal("story_time_advance_requested") and not gs.story_time_advance_requested.is_connected(_on_game_time_advance_requested):
+		gs.story_time_advance_requested.connect(_on_game_time_advance_requested)
+	if gs.has_signal("state_reset") and not gs.state_reset.is_connected(_on_game_state_reset):
+		gs.state_reset.connect(_on_game_state_reset)
+	if gs.has_signal("os_unlocked") and not gs.os_unlocked.is_connected(_on_game_os_unlocked):
+		gs.os_unlocked.connect(_on_game_os_unlocked)
 
 func _disconnect_game_state() -> void:
 	if not has_node("/root/GameState"):
@@ -306,6 +355,8 @@ func _disconnect_game_state() -> void:
 		gs.thought_triggered.disconnect(_on_game_thought_triggered)
 	if gs.notification_triggered.is_connected(_on_game_notification_triggered):
 		gs.notification_triggered.disconnect(_on_game_notification_triggered)
+	if gs.has_signal("hint_triggered") and gs.hint_triggered.is_connected(_on_game_hint_triggered):
+		gs.hint_triggered.disconnect(_on_game_hint_triggered)
 	if gs.story_time_jump_requested.is_connected(_on_game_time_jump_requested):
 		gs.story_time_jump_requested.disconnect(_on_game_time_jump_requested)
 	if gs.timer_started.is_connected(_on_game_timer_started):
@@ -320,6 +371,72 @@ func _disconnect_game_state() -> void:
 		gs.bribe_triggered.disconnect(_on_game_bribe_triggered)
 	if gs.has_signal("phishing_triggered") and gs.phishing_triggered.is_connected(_on_game_phishing_triggered):
 		gs.phishing_triggered.disconnect(_on_game_phishing_triggered)
+	if gs.has_signal("state_reset") and gs.state_reset.is_connected(_on_game_state_reset):
+		gs.state_reset.disconnect(_on_game_state_reset)
+	if gs.has_signal("os_unlocked") and gs.os_unlocked.is_connected(_on_game_os_unlocked):
+		gs.os_unlocked.disconnect(_on_game_os_unlocked)
+
+func _sync_windows_to_game_state() -> void:
+	if not has_node("/root/GameState"):
+		return
+	var gs := get_node("/root/GameState")
+	var arr: Array = []
+	for window in _windows:
+		if not is_instance_valid(window) or not window.has_meta("app_id"):
+			continue
+		arr.append({
+			"app_id": str(window.get_meta("app_id")),
+			"x": int(window.position.x),
+			"y": int(window.position.y),
+			"w": int(window.size.x),
+			"h": int(window.size.y),
+			"minimized": not window.visible,
+		})
+	gs.saved_windows = arr
+	gs.saved_story_hour = story_hour
+	gs.saved_story_minute = story_minute
+
+func _on_game_os_unlocked() -> void:
+	if not has_node("/root/GameState"):
+		return
+	var gs := get_node("/root/GameState")
+	if not _windows.is_empty() or gs.saved_windows.is_empty():
+		return
+	set_story_time(gs.saved_story_hour, gs.saved_story_minute)
+	var to_restore: Array = gs.saved_windows.duplicate(true)
+	for item in to_restore:
+		if not (item is Dictionary):
+			continue
+		var app_id := str(item.get("app_id", ""))
+		if app_id.is_empty():
+			continue
+		open_app(app_id)
+		var frame := _find_window(app_id)
+		if frame:
+			if item.has("x") and item.has("y"):
+				frame.position = Vector2(float(item["x"]), float(item["y"]))
+			if item.has("w") and item.has("h"):
+				frame.size = Vector2(float(item["w"]), float(item["h"]))
+			if bool(item.get("minimized", false)):
+				frame.minimize()
+	_sync_windows_to_game_state()
+
+func _on_game_state_reset() -> void:
+	for window in _windows:
+		if is_instance_valid(window):
+			window.queue_free()
+	_windows.clear()
+	for btn in _task_buttons.values():
+		if is_instance_valid(btn):
+			btn.queue_free()
+	_task_buttons.clear()
+	_active_window = null
+	_cascade_index = 0
+	set_story_time(2, 15)
+	_close_start_menu()
+	_hide_tray_popup()
+	if crisis_dialog:
+		crisis_dialog.visible = false
 
 func _on_game_thought_triggered(text: String) -> void:
 	if thought_box:
@@ -329,11 +446,18 @@ func _on_game_notification_triggered(text: String) -> void:
 	if toast_banner:
 		toast_banner.show_message(text)
 
+func _on_game_hint_triggered(text: String) -> void:
+	if toast_banner:
+		toast_banner.show_hint(text)
+
 func _on_game_time_jump_requested(target_hour: int, target_minute: int, animate: bool) -> void:
 	if animate:
 		animate_story_time_to(target_hour, target_minute, 1.1)
 	else:
 		set_story_time(target_hour, target_minute)
+
+func _on_game_time_advance_requested(minutes: int) -> void:
+	advance_story_time(minutes)
 
 func _on_game_timer_started(duration: float) -> void:
 	if thought_box:
@@ -368,9 +492,23 @@ func _on_crisis_bribe_cancelled() -> void:
 	if has_node("/root/GameState"):
 		get_node("/root/GameState").cancel_bribe()
 
+var _phishing_doom_pending: bool = false
+
 func _on_crisis_phishing_accepted() -> void:
-	if has_node("/root/GameState"):
-		get_node("/root/GameState").trigger_ending(GameState.Ending.HORROR, {"reason": "phishing_geotag_leaked"})
+	if not has_node("/root/GameState"):
+		return
+	var gs := get_node("/root/GameState")
+	var is_test_mode: bool = DisplayServer.get_name() == "headless" or (get_tree() != null and bool(get_tree().root.get_meta("is_test", false)))
+	if is_test_mode:
+		gs.trigger_ending(GameState.Ending.HORROR, {"reason": "phishing_geotag_leaked"})
+		return
+	if _phishing_doom_pending:
+		return
+	_phishing_doom_pending = true
+	await get_tree().create_timer(5.0).timeout
+	if is_inside_tree() and _phishing_doom_pending:
+		_phishing_doom_pending = false
+		gs.trigger_ending(GameState.Ending.HORROR, {"reason": "phishing_geotag_leaked"})
 
 func _on_game_ended(ending_id: int, details: Dictionary) -> void:
 	if crisis_dialog and crisis_dialog.has_method("close_dialog"):
@@ -467,6 +605,9 @@ func open_app(app_id: String) -> void:
 	elif app_id == "notes":
 		var notes_scene: PackedScene = load("res://scenes/apps/Notes.tscn")
 		app_content = notes_scene.instantiate()
+	elif app_id == "settings":
+		var settings_scene: PackedScene = load("res://scenes/apps/Settings.tscn")
+		app_content = settings_scene.instantiate()
 	elif app_id == "computer":
 		var explorer_scene: PackedScene = load("res://scenes/apps/Explorer.tscn")
 		var explorer: ExplorerApp = explorer_scene.instantiate()
@@ -501,7 +642,7 @@ func open_app(app_id: String) -> void:
 
 	var frame: WindowFrame = WINDOW_FRAME.instantiate()
 	frame.window_title = app["title"]
-	frame.window_icon = app["icon"]
+	frame.window_icon = _get_app_icon(app)
 	frame.min_window_size = app["min_size"]
 	frame.set_meta("app_id", app_id)
 	window_layer.add_child(frame)
@@ -516,6 +657,30 @@ func open_app(app_id: String) -> void:
 	_add_task_button(frame)
 	_bring_to_front(frame)
 	_play_audio("play_window_open")
+	_sync_windows_to_game_state()
+
+var _icon_cache: Dictionary = {}
+
+func _get_app_icon(app: Dictionary) -> Texture2D:
+	var direct = app.get("icon", null)
+	if direct is Texture2D:
+		return direct
+	var path := str(app.get("icon_path", ""))
+	if path.is_empty():
+		return null
+	if _icon_cache.has(path):
+		return _icon_cache[path]
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = load(path) as Texture2D
+	if tex == null:
+		var abs_path := ProjectSettings.globalize_path(path)
+		if FileAccess.file_exists(abs_path):
+			var img := Image.load_from_file(abs_path)
+			if img != null and not img.is_empty():
+				tex = ImageTexture.create_from_image(img)
+	_icon_cache[path] = tex
+	return tex
 
 func _find_app(app_id: String) -> Dictionary:
 	for app in APPS:
@@ -594,6 +759,7 @@ func _on_window_minimize(window: WindowFrame) -> void:
 	if window == _active_window:
 		_active_window = null
 		_activate_topmost_visible()
+	_sync_windows_to_game_state()
 
 func _on_window_close(window: WindowFrame) -> void:
 	_play_audio("play_window_close")
@@ -609,6 +775,7 @@ func _on_window_close(window: WindowFrame) -> void:
 		_activate_topmost_visible()
 	else:
 		_update_task_buttons()
+	_sync_windows_to_game_state()
 
 func _activate_topmost_visible() -> void:
 	for i in range(window_layer.get_child_count() - 1, -1, -1):
@@ -817,6 +984,12 @@ func _update_crt_cursor(ui_pos: Vector2, screen_pos: Vector2) -> void:
 	crt_cursor.position = ui_pos
 	crt_cursor.visible = crt_is_visible(screen_pos)
 
+func warp_cursor_to_ui(ui_pos: Vector2) -> void:
+	var screen_pos := crt_ui_to_screen(ui_pos) if crt_enabled else ui_pos
+	_update_crt_cursor(ui_pos, screen_pos)
+	if DisplayServer.get_name() != "headless":
+		get_viewport().warp_mouse(screen_pos)
+
 ## InputCatcher отдаёт сюда сырые экранные координаты. Пересчитываем их
 ## в координаты интерфейса и отправляем уже исправленное событие в GUI.
 func handle_crt_gui_input(event: InputEvent) -> void:
@@ -851,6 +1024,12 @@ func _notification(what: int) -> void:
 		_set_os_cursor_hidden(true)
 	elif what == NOTIFICATION_WM_MOUSE_EXIT:
 		_set_os_cursor_hidden(false)
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if has_node("/root/GameState"):
+			var gs := get_node("/root/GameState")
+			if gs.is_os_unlocked:
+				_sync_windows_to_game_state()
+				gs.save_game()
 
 func _exit_tree() -> void:
 	_disconnect_game_state()
@@ -859,9 +1038,11 @@ func _exit_tree() -> void:
 func _on_shutdown_pressed() -> void:
 	_close_start_menu()
 	if has_node("/root/GameState"):
-		get_node("/root/GameState").trigger_thought("Не сейчас.", false)
-	else:
-		shutdown_dialog.popup_centered(Vector2i(440, 170))
+		var gs := get_node("/root/GameState")
+		_sync_windows_to_game_state()
+		gs.save_game()
+		gs.is_os_unlocked = false
+	_show_lock_screen()
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey:
