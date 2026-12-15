@@ -64,8 +64,9 @@ func _ready() -> void:
 	desktop.toast_banner.hide_banner()
 
 	# 3. Тест дешифровки -> перемотка часов 02:15 -> 03:40
-	var decrypted := GameState.verify_decryption("location.enc", "lenina 54")
-	_check(decrypted, "GameState.verify_decryption принимает 'lenina 54'")
+	_check(not GameState.verify_decryption("location.enc", "LENINA54"), "Старый ключ LENINA54 больше не подходит")
+	var decrypted := GameState.verify_decryption("location.enc", "LENINA54E8")
+	_check(decrypted, "GameState.verify_decryption принимает 'LENINA54E8'")
 	_check(desktop.thought_box.visible, "После дешифровки выведена мысль Ника")
 	desktop.thought_box.clear_thoughts()
 	await get_tree().create_timer(1.25).timeout

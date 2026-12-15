@@ -306,6 +306,10 @@ func open_messenger() -> void:
 	_clear_content()
 	current_view = "messenger"
 	address.text = "local://messenger/eugene"
+	if GameState and not GameState.is_messenger_unlocked:
+		_set_status("Веб-мессенджер · Требуется авторизация")
+		_build_messenger_login()
+		return
 	_set_status("Веб-мессенджер · %s" % contact_name)
 
 	var page := VBoxContainer.new()
@@ -393,10 +397,66 @@ func open_messenger() -> void:
 
 	var input := LineEdit.new()
 	input.editable = false
-	input.placeholder_text = "Чат доступен только для чтения — архив переписки"
+	input.placeholder_text = "Чат доступен только для чтения (архив переписки)"
 	input.custom_minimum_size = Vector2(0, 24)
 	page.add_child(input)
 	call_deferred("_scroll_chat_to_bottom")
+
+func _build_messenger_login() -> void:
+	var center := CenterContainer.new()
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(360, 0)
+	var pstyle := StyleBoxFlat.new()
+	pstyle.bg_color = Color(0.94, 0.94, 0.94, 1.0)
+	pstyle.border_width_left = 1
+	pstyle.border_width_top = 1
+	pstyle.border_width_right = 1
+	pstyle.border_width_bottom = 1
+	pstyle.border_color = C_GRAY
+	pstyle.content_margin_left = 14.0
+	pstyle.content_margin_top = 12.0
+	pstyle.content_margin_right = 14.0
+	pstyle.content_margin_bottom = 12.0
+	panel.add_theme_stylebox_override("panel", pstyle)
+	center.add_child(panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 8)
+	panel.add_child(vbox)
+
+	var title := _make_heading("Веб-мессенджер: Вход", 13, C_NAVY)
+	vbox.add_child(title)
+
+	var subtitle := _make_label("Учётная запись: S.RUCKLIN\nВведите пароль доступа к архиву переписки:", 11, Color.BLACK)
+	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(subtitle)
+
+	var pass_input := LineEdit.new()
+	pass_input.name = "MessengerPasswordInput"
+	pass_input.placeholder_text = "Пароль..."
+	pass_input.secret = true
+	vbox.add_child(pass_input)
+
+	var error_lbl := _make_label("", 11, Color(0.7, 0.0, 0.0, 1.0))
+	vbox.add_child(error_lbl)
+
+	var login_btn := Button.new()
+	login_btn.text = "Войти"
+	vbox.add_child(login_btn)
+
+	var try_login := func(raw: String) -> void:
+		if GameState and GameState.verify_messenger_password(raw):
+			open_messenger()
+		else:
+			error_lbl.text = "Неверный пароль."
+			pass_input.text = ""
+
+	login_btn.pressed.connect(func(): try_login.call(pass_input.text))
+	pass_input.text_submitted.connect(func(t: String): try_login.call(t))
 
 func _add_message_row(message: Dictionary) -> void:
 	if message_rows == null:

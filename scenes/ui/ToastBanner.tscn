@@ -4,11 +4,11 @@
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_toast"]
 bg_color = Color(1, 1, 0.88, 1)
-border_width_left = 1
-border_width_top = 1
+border_width_left = 2
+border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0, 0, 0, 1)
+border_color = Color(0.08, 0.08, 0.08, 1)
 
 [node name="ToastBanner" type="PanelContainer"]
 visible = false
@@ -18,12 +18,13 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -350.0
-offset_top = -124.0
-offset_right = -12.0
-offset_bottom = -60.0
+offset_left = -380.0
+offset_top = -132.0
+offset_right = -14.0
+offset_bottom = -52.0
 grow_horizontal = 0
 grow_vertical = 0
+mouse_filter = 0
 theme_override_styles/panel = SubResource("StyleBox_toast")
 script = ExtResource("1_script")
 
@@ -32,24 +33,35 @@ layout_mode = 2
 theme_override_constants/margin_left = 10
 theme_override_constants/margin_top = 6
 theme_override_constants/margin_right = 6
-theme_override_constants/margin_bottom = 6
+theme_override_constants/margin_bottom = 8
 
-[node name="Row" type="HBoxContainer" parent="Margin"]
+[node name="VBox" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 4
 
-[node name="MessageLabel" type="Label" parent="Margin/Row"]
+[node name="HeaderRow" type="HBoxContainer" parent="Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TitleLabel" type="Label" parent="Margin/VBox/HeaderRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.08, 0.08, 0.08, 1)
+theme_override_colors/font_color = Color(0, 0, 0.501961, 1)
 theme_override_font_sizes/font_size = 11
-text = ""
-autowrap_mode = 3
+text = "Подсказка"
 
-[node name="CloseButton" type="Button" parent="Margin/Row"]
-custom_minimum_size = Vector2(20, 20)
+[node name="CloseButton" type="Button" parent="Margin/VBox/HeaderRow"]
+custom_minimum_size = Vector2(20, 18)
 layout_mode = 2
 size_flags_vertical = 0
 focus_mode = 0
 theme_override_font_sizes/font_size = 10
 text = "×"
+
+[node name="MessageLabel" type="Label" parent="Margin/VBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.08, 0.08, 0.08, 1)
+theme_override_font_sizes/font_size = 12
+text = ""
+autowrap_mode = 3

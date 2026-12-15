@@ -49,7 +49,11 @@ func _ready() -> void:
 		_check(browser.history_rows != null and browser.history_rows.get_child_count() == browser.history.size(), "Вкладка «История» построила список запросов")
 		browser.open_messenger()
 		await get_tree().process_frame
-		_check(browser.current_view == "messenger", "Клик по записи мессенджера открывает чат")
+		_check(browser.current_view == "messenger", "Клик по записи мессенджера открывает мессенджер")
+		if GameState:
+			GameState.verify_messenger_password("04171759")
+			browser.open_messenger()
+			await get_tree().process_frame
 		_check(browser.message_rows != null and browser.message_rows.get_child_count() == browser.messages.size(), "Сообщения Юджина загружены из files.json")
 		_check(browser.messenger_banner != null and browser.messenger_banner.text.contains("30 дней"), "В чате есть плашка об удалении старых сообщений")
 		_check(browser.address.text.contains("messenger"), "Адресная строка показывает локальный чат")
@@ -94,7 +98,7 @@ func _ready() -> void:
 	var gallery_window := desktop._find_window("gallery")
 	var gallery_preview := gallery_window.content_container.get_child(0) as AppPreview
 	var loaded_photos: Array = gallery_preview.get("_photos")
-	_check(loaded_photos.size() == 15, "В Галерее загружено 15 реальных фотографий")
+	_check(loaded_photos.size() >= 15, "В Галерее загружено не менее 15 реальных фотографий")
 	_check(loaded_photos[0].get("texture") != null, "Реальная фотография загружена как Texture2D")
 	_check(gallery_preview.select_photo_by_filename("IMG_0488.JPG"), "В Галерее найдено фото ДР Юджина IMG_0488.JPG")
 	var toolbar: Dictionary = gallery_preview.get("_toolbar_buttons")

@@ -76,23 +76,15 @@ func _test_terminal_navigation_and_pwd() -> void:
 	await get_tree().process_frame
 
 func _test_password_forgiveness() -> void:
-	print("\n--- ЭТАП 2: Валидация пароля папки «Работа» (прощающие форматы) ---")
+	print("\n--- ЭТАП 2: Валидация пароля папки «Работа» (24098854) ---")
 	GameState.is_work_folder_unlocked = false
 	
-	# Проверяем форматы
 	_check(GameState.verify_work_password("wrong_pass") == false, "Неверный пароль отклоняется")
+	_check(GameState.verify_work_password("2409") == false, "Старый пароль 2409 отклоняется")
+	_check(GameState.verify_work_password("88542409") == false, "Обратный порядок 88542409 отклоняется")
 	_check(GameState.is_work_folder_unlocked == false, "Флаг разблокировки остаётся false")
 	
-	_check(GameState.verify_work_password("24.09") == true, "Формат 24.09 успешно принимается")
-	GameState.is_work_folder_unlocked = false
-	
-	_check(GameState.verify_work_password("24/09") == true, "Формат 24/09 успешно принимается")
-	GameState.is_work_folder_unlocked = false
-	
-	_check(GameState.verify_work_password("24092009") == true, "Формат 24092009 успешно принимается")
-	GameState.is_work_folder_unlocked = false
-	
-	_check(GameState.verify_work_password("2409") == true, "Каноничный пароль 2409 успешно принимается")
+	_check(GameState.verify_work_password("24098854") == true, "Новый пароль 24098854 успешно принимается")
 	_check(GameState.is_work_folder_unlocked == true, "Папка «Работа» теперь разблокирована")
 
 func _test_explorer_encrypted_file_hint() -> void:
@@ -150,8 +142,11 @@ func _test_terminal_decrypt_with_progress_bar() -> void:
 		jump_data["minute"] = m
 	GameState.story_time_jump_requested.connect(on_time_jump)
 	
-	# Тестируем ввод команды с ключом с пробелом и разным регистром: 'LENINA 54'
-	await terminal._cmd_decrypt(["location.enc", "-k", "LENINA", "54"])
+	# Старый ключ LENINA54 больше не подходит
+	await terminal._cmd_decrypt(["location.enc", "-k", "LENINA54"])
+	_check(not GameState.is_location_decrypted, "Прежний ключ LENINA54 не дешифрует location.enc")
+	# Правильный ключ: LENINA54E8
+	await terminal._cmd_decrypt(["location.enc", "-k", "LENINA54E8"])
 	
 	GameState.story_time_jump_requested.disconnect(on_time_jump)
 	

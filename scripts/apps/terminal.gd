@@ -199,11 +199,67 @@ func _cmd_decrypt(args: Array) -> void:
 	if not parsed.get("valid", false):
 		_print_error(parsed.get("error", "Использование команды: decrypt <файл.enc> -k <ключ_1> [ключ_2 ...]"))
 		return
-
+	
 	var filename: String = parsed["filename"]
 	var key: String = parsed["key"]
 	var key_parts: Array = parsed["parts"]
+	
+	var is_test: bool = get_tree() != null and bool(get_tree().root.get_meta("is_test", false))
+	var norm_file: String = str(filename).strip_edges().to_lower()
+	var norm_key: String = str(key).strip_edges().to_upper().replace(" ", "")
 
+	if (norm_file == "location.enc" or norm_file.ends_with("\\location.enc") or norm_file.ends_with("/location.enc")) and GameState and not GameState.is_work_folder_unlocked:
+		_print_error("Ошибка: данный файл находится в защищённой папке «Работа». Сначала откройте доступ к папке.")
+		return
+
+	if not is_test and norm_file == "location.enc" and norm_key == GameState.DECRYPT_KEY and not GameState.is_location_decrypted:
+		_launch_decrypt_minigame("maze", filename, key, key_parts)
+		return
+
+	await _execute_decrypt_sequence(filename, key, key_parts)
+
+
+func _launch_decrypt_minigame(_kind: String, filename: String, key: String, key_parts: Array = []) -> void:
+	var script_path := "res://scripts/ui/decrypt_maze_minigame.gd"
+	var mg_script = load(script_path)
+	if mg_script == null:
+		await _execute_decrypt_sequence(filename, key, key_parts)
+		return
+
+	var mg := Control.new()
+	mg.set_script(mg_script)
+	add_child(mg)
+	var simplified := GameState != null and GameState.is_decrypt_simplified(filename)
+	if mg.has_method("setup"):
+		mg.call("setup", simplified)
+
+	var am := get_node_or_null("/root/AudioManager")
+	if am and am.has_method("play_loop_sfx"):
+		am.call("play_loop_sfx", "hdd_whir", -6.0)
+
+	mg.connect("succeeded", func():
+		if is_instance_valid(mg):
+			mg.queue_free()
+		if GameState:
+			GameState.consume_chess_hint()
+		await _execute_decrypt_sequence(filename, key, key_parts)
+	)
+	mg.connect("failed", func():
+		if am and am.has_method("stop_loop_sfx"):
+			am.call("stop_loop_sfx", "hdd_whir")
+		if is_instance_valid(mg):
+			mg.queue_free()
+		if GameState:
+			GameState.register_decrypt_fail(filename)
+		if command_input:
+			command_input.text = ""
+		_print_error("Decryption failed: sector mismatch. Введите команду decrypt заново.")
+	)
+
+func _execute_decrypt_sequence(filename: String, key: String, key_parts: Array = []) -> void:
+	var am := get_node_or_null("/root/AudioManager")
+	if am and am.has_method("play_loop_sfx"):
+		am.call("play_loop_sfx", "hdd_whir", -6.0)
 	output_label.append_text("[color=%s]Запуск дешифрования криптоконтейнера: %s...[/color]\n" % [COLOR_CYAN, filename])
 	if key_parts.size() > 1:
 		output_label.append_text("[color=%s]Собран составной ключ (%d комп.): %s[/color]\n" % [COLOR_CYAN, key_parts.size(), " + ".join(key_parts)])
@@ -223,6 +279,8 @@ func _cmd_decrypt(args: Array) -> void:
 			await get_tree().create_timer(0.04).timeout
 
 	var res = vfs.decrypt_file(filename, key, key_parts)
+	if am and am.has_method("stop_loop_sfx"):
+		am.call("stop_loop_sfx", "hdd_whir")
 	if not res.get("success", false):
 		_print_error(res.get("error", "Ошибка дешифрования."))
 		return
@@ -238,6 +296,7 @@ func _cmd_decrypt(args: Array) -> void:
 		success_text += "Разблокирован файл: %s\n" % unlocked_file
 		success_text += "Файл доступен для чтения через Проводник и команду cat.[/color]\n"
 	output_label.append_text(success_text)
+	_scroll_to_bottom()
 
 
 ## Разбор аргументов decrypt с поддержкой составного ключа (-k part1 part2, -k part1+part2, нескольких -k).
@@ -354,7 +413,7 @@ func _cmd_chkdsk(args: Array = []) -> void:
 	var report := "\n[color=%s][ОШИБКА СКАНИРОВАНИЯ] Обнаружены битые сектора (BAD SECTORS) в модуле:\n" % COLOR_RED
 	report += "  -> C:\\ROOT_ACCESS\\Игры\\shadow_fight_1.exe\n"
 	report += "     Повреждённые кластеры: #4012, #4019, #4088 (CRC32 MISMATCH, 12 КБ потеряно).\n"
-	report += "     Целостность бинарного файла нарушена — восстановление невозможно.[/color]\n\n"
+	report += "     Целостность бинарного файла нарушена, восстановление невозможно.[/color]\n\n"
 	report += "[color=%s][ПОТЕНЦИАЛЬНЫЕ ДАННЫЕ] Найдены несвязанные цепочки кластеров в локальном кэше:\n" % COLOR_YELLOW
 	report += "  -> C:\\ROOT_ACCESS\\Игры\\fishing.exe (кэш сессии: temp_catch.cache)\n"
 	report += "     Подсказка: в кэше fishing.exe сохранились фрагменты пользовательских логов и ключей.[/color]\n\n"
@@ -370,7 +429,10 @@ func _cmd_wipe(args: Array) -> void:
 		if vfs and vfs.has_method("wipe_storage"):
 			vfs.wipe_storage()
 		if GameState:
-			GameState.trigger_ending(GameState.Ending.CORRUPTION, {"reason": "wipe_force"})
+			if GameState.bribe_shown:
+				GameState.trigger_ending(GameState.Ending.CORRUPTION, {"reason": "wipe_force"})
+			else:
+				GameState.trigger_ending(GameState.Ending.ACCIDENTAL_WIPE, {"reason": "accidental_wipe"})
 	else:
 		_print_warning("[ПРЕДУПРЕЖДЕНИЕ] Команда уничтожения данных требует подтверждения: wipe --force")
 

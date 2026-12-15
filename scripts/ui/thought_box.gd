@@ -24,6 +24,7 @@ var _current_text: String = ""
 var _is_showing: bool = false
 var _is_typing: bool = false
 var _typed_chars: float = 0.0
+var _last_sound_char: int = -1
 var _compact_top_mode: bool = false
 
 func _ready() -> void:
@@ -80,9 +81,10 @@ func _show_text(text: String) -> void:
 	_is_showing = true
 	_is_typing = true
 	_typed_chars = 0.0
+	_last_sound_char = -1
 	body_label.text = text
 	body_label.visible_characters = 0
-	hint_label.text = "[клик — допечатать]"
+	hint_label.text = "[клик: допечатать]"
 	visible = true
 	_apply_layout_mode()
 	thought_shown.emit(text)
@@ -91,7 +93,7 @@ func _finish_typing_immediately() -> void:
 	_is_typing = false
 	_typed_chars = float(_current_text.length())
 	body_label.visible_characters = -1
-	hint_label.text = "[клик — далее]"
+	hint_label.text = "[клик: далее]"
 
 func _close_current() -> void:
 	var closed := _current_text
@@ -115,6 +117,13 @@ func _process(delta: float) -> void:
 		_finish_typing_immediately()
 	else:
 		body_label.visible_characters = count
+		if count > _last_sound_char and count % 2 == 0 and count > 0:
+			var ch := _current_text[count - 1]
+			if ch != " " and ch != "\n":
+				_last_sound_char = count
+				var am := get_node_or_null("/root/AudioManager")
+				if am and am.has_method("play_sfx"):
+					am.call("play_sfx", "key_click", -14.0, 0.08, 1.08)
 
 func _on_panel_or_screen_input(event: InputEvent) -> void:
 	if not _is_showing:

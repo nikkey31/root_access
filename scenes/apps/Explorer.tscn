@@ -388,7 +388,7 @@ layout_mode = 2
 theme_override_fonts/font = SubResource("SystemFont_bold")
 theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-text = "Ввод сетевого пароля — Папка «Работа»"
+text = "Ввод сетевого пароля: Папка «Работа»"
 
 [node name="ContentRow" type="HBoxContainer" parent="PasswordOverlay/Center/PasswordDialog/DialogVBox"]
 layout_mode = 2
@@ -577,7 +577,7 @@ layout_mode = 2
 theme_override_fonts/font = SubResource("SystemFont_bold")
 theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-text = "Звукозапись — record.wav (Voice Recorder v1.2)"
+text = "Звукозапись: record.wav (Voice Recorder v1.2)"
 
 [node name="ContentMargin" type="MarginContainer" parent="AudioOverlay/Center/AudioDialog/DialogVBox"]
 layout_mode = 2
@@ -622,7 +622,7 @@ layout_mode = 2
 theme_override_fonts/font = SubResource("SystemFont_mono")
 theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.2, 1, 0.2, 1)
-text = "00:00 / 00:08"
+text = "00:00 / 00:11"
 
 [node name="WaveVisual" type="RichTextLabel" parent="AudioOverlay/Center/AudioDialog/DialogVBox/ContentMargin/VBox/WaveformPanel/WaveformMargin/WaveformVBox"]
 custom_minimum_size = Vector2(0, 48)
