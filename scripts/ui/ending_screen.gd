@@ -681,7 +681,8 @@ func _run_ending_4_cinematic(seq_id: int) -> void:
 
 func _show_newspaper(ending_id: int) -> void:
 	_newspaper_layer.visible = _newspaper_rect.texture != null
-	_music.stream = load(ENDING_MUSIC[ending_id]) as AudioStream
+	var music_path: String = str(ENDING_MUSIC.get(ending_id, ""))
+	_music.stream = load(music_path) as AudioStream if not music_path.is_empty() else null
 	if _music.stream:
 		_music.play()
 	_start_newspaper_zoom()
