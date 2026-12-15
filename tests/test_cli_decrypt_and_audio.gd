@@ -43,7 +43,7 @@ func _check(condition: bool, message: String) -> void:
 		print("[OK] " + message)
 
 func _test_terminal_navigation_and_pwd() -> void:
-	print("\n--- ЭТАП 1: Терминал — навигация cd и pwd по VFS ---")
+	print("\n--- ЭТАП 1: Терминал - навигация cd и pwd по VFS ---")
 	var terminal_scene = load("res://scenes/apps/Terminal.tscn")
 	_check(terminal_scene != null, "Сцена scenes/apps/Terminal.tscn загружена")
 	
@@ -88,7 +88,7 @@ func _test_password_forgiveness() -> void:
 	_check(GameState.is_work_folder_unlocked == true, "Папка «Работа» теперь разблокирована")
 
 func _test_explorer_encrypted_file_hint() -> void:
-	print("\n--- ЭТАП 3: Проводник — открытие location.enc с подсказкой о Терминале ---")
+	print("\n--- ЭТАП 3: Проводник - открытие location.enc с подсказкой о Терминале ---")
 	var explorer_scene = load("res://scenes/apps/Explorer.tscn")
 	_check(explorer_scene != null, "Сцена scenes/apps/Explorer.tscn загружена")
 	
@@ -123,7 +123,7 @@ func _test_explorer_encrypted_file_hint() -> void:
 	await get_tree().process_frame
 
 func _test_terminal_decrypt_with_progress_bar() -> void:
-	print("\n--- ЭТАП 4: Терминал — дешифровка с анимацией прогресс-бара и перемоткой часов ---")
+	print("\n--- ЭТАП 4: Терминал - дешифровка с анимацией прогресс-бара и перемоткой часов ---")
 	var terminal_scene = load("res://scenes/apps/Terminal.tscn")
 	var terminal: TerminalApp = terminal_scene.instantiate()
 	add_child(terminal)
@@ -169,7 +169,7 @@ func _test_terminal_decrypt_with_progress_bar() -> void:
 	await get_tree().process_frame
 
 func _test_explorer_record_wav_and_act3() -> void:
-	print("\n--- ЭТАП 5: Проводник — появление record.wav, плеер и старт Акта 3 ---")
+	print("\n--- ЭТАП 5: Проводник - появление record.wav, плеер и старт Акта 3 ---")
 	var explorer_scene = load("res://scenes/apps/Explorer.tscn")
 	var explorer: ExplorerApp = explorer_scene.instantiate()
 	add_child(explorer)

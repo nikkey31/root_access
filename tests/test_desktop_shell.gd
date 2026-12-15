@@ -173,11 +173,11 @@ func _ready() -> void:
 	desktop._hide_tray_popup()
 
 	if _failures.is_empty():
-		print("DESKTOP SHELL: PASS — все проверки Issue #10 пройдены.")
+		print("DESKTOP SHELL: PASS - все проверки Issue #10 пройдены.")
 	else:
 		for failure in _failures:
 			printerr("FAIL: " + failure)
-		printerr("DESKTOP SHELL: FAIL — %d проверок." % _failures.size())
+		printerr("DESKTOP SHELL: FAIL - %d проверок." % _failures.size())
 	get_tree().quit(0 if _failures.is_empty() else 1)
 
 func _check(condition: bool, message: String) -> void:

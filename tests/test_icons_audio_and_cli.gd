@@ -135,7 +135,7 @@ func _test_audio_manager() -> void:
 	GameState.reset_state()
 
 func _test_terminal_netstat_chkdsk_and_composite_decrypt() -> void:
-	print("\n--- ЭТАП 3: Терминал — netstat, chkdsk и составной ключ decrypt ---")
+	print("\n--- ЭТАП 3: Терминал - netstat, chkdsk и составной ключ decrypt ---")
 	var terminal: TerminalApp = load("res://scenes/apps/Terminal.tscn").instantiate()
 	add_child(terminal)
 	await get_tree().process_frame
@@ -217,7 +217,7 @@ func _test_terminal_netstat_chkdsk_and_composite_decrypt() -> void:
 	await get_tree().process_frame
 
 func _test_explorer_game_folder_icons() -> void:
-	print("\n--- ЭТАП 4: Проводник — иконки папки «Игры» и ярлыков .exe ---")
+	print("\n--- ЭТАП 4: Проводник - иконки папки «Игры» и ярлыков .exe ---")
 	var explorer: ExplorerApp = load("res://scenes/apps/Explorer.tscn").instantiate()
 	explorer.initial_path = "C:\\ROOT_ACCESS\\Игры"
 	add_child(explorer)

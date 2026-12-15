@@ -91,7 +91,7 @@ func _ready() -> void:
 	desktop.queue_free()
 	
 	if _failures.is_empty():
-		print("ENDINGS & CRISIS (#16): PASS — все проверки концовок и динамической VFS пройдены.")
+		print("ENDINGS & CRISIS (#16): PASS - все проверки концовок и динамической VFS пройдены.")
 		get_tree().quit(0)
 	else:
 		print("ENDINGS & CRISIS (#16): FAIL:\n - " + "\n - ".join(_failures))

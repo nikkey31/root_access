@@ -371,7 +371,7 @@ func _draw_marker(marker: Dictionary, _index: int, hovered: bool) -> void:
 	draw_rect(Rect2(pos - Vector2(2, 2), Vector2(4, 4)), Color(1, 1, 1, alpha))
 
 	# Чтобы 18 подписей не слипались, всегда рисуем полные бирки при наведении/поиске,
-	# а в обычном режиме — компактную бирку для всех видимых точек.
+	# а в обычном режиме - компактную бирку для всех видимых точек.
 	if not matched:
 		return
 	var label: String = marker["name"]

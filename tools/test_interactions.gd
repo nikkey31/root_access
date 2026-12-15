@@ -233,5 +233,5 @@ func _finish() -> void:
 	if _failures.is_empty():
 		print("INTERACTIONS: PASS")
 	else:
-		printerr("INTERACTIONS: FAIL — %d" % _failures.size())
+		printerr("INTERACTIONS: FAIL - %d" % _failures.size())
 	get_tree().quit(0 if _failures.is_empty() else 1)

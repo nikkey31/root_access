@@ -1,4 +1,4 @@
-# UML-диаграммы последовательности (Sequence Diagrams) — «Root Access»
+# UML-диаграммы последовательности (Sequence Diagrams) - «Root Access»
 
 **Дисциплина:** Технологии разработки программного обеспечения (ТРПО)  
 **Проект:** Детективный психологический ретро-симулятор «Root Access»  
@@ -29,8 +29,8 @@
    - Ветвление на 5 сюжетных концовок (`EndingScreen`).
 
 Каждая диаграмма представлена в двух стандартах:
-- **Mermaid (`sequenceDiagram`)** — для интерактивного отображения в веб-интерфейсе GitHub, VS Code и Godot IDE;
-- **PlantUML (`@startuml ... @enduml`)** — для вставки векторных схем в официальный отчёт `ТРПОПР4.docx`.
+- **Mermaid (`sequenceDiagram`)** - для интерактивного отображения в веб-интерфейсе GitHub, VS Code и Godot IDE;
+- **PlantUML (`@startuml ... @enduml`)** - для вставки векторных схем в официальный отчёт `ТРПОПР4.docx`.
 
 ---
 
@@ -85,7 +85,7 @@ sequenceDiagram
     Gallery->>Gallery: parse_exif_metadata()
     Gallery-->>Player: Модальное окно свойств: Дата 24.09.2009, 18:42, Canon PowerShot A590 IS
     Gallery->>GameState: set_flag("is_exif_viewed", true)
-    GameState->>ThoughtBox: show_thought("Ник: «24 сентября! В переписке брат благодарил за визит на 27-летие. Пароль к папке «Работа» — 2409!»")
+    GameState->>ThoughtBox: show_thought("Ник: «24 сентября! В переписке брат благодарил за визит на 27-летие. Пароль к папке «Работа» - 2409!»")
 
     Note over Player, ThoughtBox: Этап 3. Аудиоплеер: эквалайзер и аудиосообщение маньяка
     Player->>Explorer: Двойной клик на расшифрованный «record.wav»
@@ -154,7 +154,7 @@ Player -> Gallery : Клик по "IMG_2041.jpg" -> "Свойства"
 Gallery -> Gallery : parse_exif_metadata()
 Gallery --> Player : Окно свойств: Дата 24.09.2009 18:42
 Gallery -> GameState : set_flag("is_exif_viewed", true)
-GameState -> ThoughtBox : show_thought("ДР Юджина — 24.09! Пароль: 2409")
+GameState -> ThoughtBox : show_thought("ДР Юджина - 24.09! Пароль: 2409")
 
 == Этап 3. Аудиоплеер: эквалайзер и запуск таймера ==
 Player -> Explorer : Открыть "record.wav"
@@ -331,13 +331,13 @@ deactivate Terminal
 
 ### 4.1. Описание сценария
 1. **Старт обратного отсчёта:** После завершения аудиозаписи `record.wav` синглтон `GameState` активирует глобальный 60-секундный таймер (`start_final_timer(60.0)`). Виджет `FinalTimerBar` в панели задач начинает пульсировать красным цветом.
-2. **Событие 1 (30-я секунда — Взятка $100,000):**
+2. **Событие 1 (30-я секунда - Взятка $100,000):**
    - При `time_remaining <= 30.0` срабатывает событие `bribe_triggered`.
    - `Desktop` разворачивает поверх всех окон модальный диалог `CrisisDialog` в режиме `BRIBE`.
    - Саймон предлагает $100,000 наличными за ввод команды `wipe --force` в консоли.
    - **Формирование рефлекса:** Кнопка «Отмена» подсвечена ярко-красной рамкой (2 px red border). Игрок запоминает паттерн «красная кнопка = безопасное закрытие спама».
    - Нажатие «Отмена» эмитирует `bribe_cancelled` и запускает 5-секундный скрытый таймер отложенного фишинга (`phishing_delay_remaining = 5.0`).
-3. **Событие 2 (Через 5 секунд после отмены взятки — Dark UX фишинг):**
+3. **Событие 2 (Через 5 секунд после отмены взятки - Dark UX фишинг):**
    - Срабатывает сигнал `phishing_triggered`.
    - `CrisisDialog` открывается в режиме `PHISHING` («Служба безопасности RetroOS: подтверждение сертификата и геометки устройства»).
    - **Психологическая ловушка:** Красной рамкой теперь выделена кнопка **«Продолжить»**, а кнопка «Отмена» сделана незаметной серой.
@@ -369,7 +369,7 @@ sequenceDiagram
         FinalTimerBar-->>Player: Отображение прогресса таймера (красный бегунок)
     end
 
-    Note over GameState, CrisisDialog: 30-я секунда (Осталось <= 30.0 с) — Взятка Саймона
+    Note over GameState, CrisisDialog: 30-я секунда (Осталось <= 30.0 с) - Взятка Саймона
     GameState->>Desktop: emit_signal("bribe_triggered")
     Desktop->>CrisisDialog: show_bribe()
     CrisisDialog-->>Player: Пейджер Саймона: «Предлагаю $100 000 за ввод wipe --force»
@@ -379,7 +379,7 @@ sequenceDiagram
     Desktop->>GameState: cancel_bribe()
     GameState->>GameState: phishing_delay_remaining = 5.0
 
-    Note over GameState, CrisisDialog: Через 5 секунд — Фишинг геолокации RetroOS
+    Note over GameState, CrisisDialog: Через 5 секунд - Фишинг геолокации RetroOS
     GameState->>GameState: phishing_delay_remaining <= 0
     GameState->>Desktop: emit_signal("phishing_triggered")
     Desktop->>CrisisDialog: show_phishing()

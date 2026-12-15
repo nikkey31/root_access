@@ -103,7 +103,7 @@ func _ready() -> void:
 
 	GameState.reset_state()
 	if _errors.is_empty():
-		print("HINTS TEST: PASS — все 9 этапов подсказок проверены.")
+		print("HINTS TEST: PASS - все 9 этапов подсказок проверены.")
 		get_tree().quit(0)
 	else:
 		print("HINTS TEST: FAIL (%d)" % _errors.size())

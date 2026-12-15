@@ -17,5 +17,5 @@ exports/
 
 # Local logs and scripts
 godot*.log
-generate_report*.py
+generate_*.py
 /ТРПОПР*.docx

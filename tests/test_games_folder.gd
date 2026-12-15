@@ -34,9 +34,9 @@ func _ready() -> void:
 	var fishing_node: Dictionary = vfs.files_database.get("C:\\ROOT_ACCESS\\Игры\\fishing.exe", {})
 	var chess_node: Dictionary = vfs.files_database.get("C:\\ROOT_ACCESS\\Игры\\chess.exe", {})
 	var shadow_node: Dictionary = vfs.files_database.get("C:\\ROOT_ACCESS\\Игры\\shadow_fight_1.exe", {})
-	_check(fishing_node.get("type", "") == "app_link", "fishing.exe — запускаемый ярлык")
-	_check(chess_node.get("type", "") == "app_link", "chess.exe — запускаемый ярлык")
-	_check(shadow_node.get("type", "") == "app_link", "shadow_fight_1.exe — запускаемый ярлык")
+	_check(fishing_node.get("type", "") == "app_link", "fishing.exe - запускаемый ярлык")
+	_check(chess_node.get("type", "") == "app_link", "chess.exe - запускаемый ярлык")
+	_check(shadow_node.get("type", "") == "app_link", "shadow_fight_1.exe - запускаемый ярлык")
 
 	# --- Папка «Игры» в Проводнике -----------------------------------------
 	desktop.open_app("games")
@@ -44,7 +44,7 @@ func _ready() -> void:
 	var games_window := desktop._find_window("games")
 	_check(games_window != null, "Папка «Игры» открывается в окне WindowFrame")
 	var games_explorer: ExplorerApp = games_window.content_container.get_child(0) as ExplorerApp
-	_check(games_explorer != null, "Содержимое папки — ExplorerApp")
+	_check(games_explorer != null, "Содержимое папки - ExplorerApp")
 	if games_explorer:
 		_check(games_explorer.current_path == "C:\\ROOT_ACCESS\\Игры", "Проводник открыт на C:\\ROOT_ACCESS\\Игры")
 		_check(GameState.is_games_folder_inspected, "Флаг исследования папки «Игры» установлен")
@@ -57,7 +57,7 @@ func _ready() -> void:
 	var fishing_window := desktop._find_window("fishing")
 	_check(fishing_window != null, "fishing.exe открывается в WindowFrame")
 	var fishing: FishingMinigame = fishing_window.content_container.get_child(0) as FishingMinigame
-	_check(fishing != null, "Содержимое fishing.exe — FishingMinigame")
+	_check(fishing != null, "Содержимое fishing.exe - FishingMinigame")
 	if fishing:
 		_check(fishing.get_state_name() == "IDLE", "Рыбалка стартует в спокойном состоянии")
 		_check(fishing.get_bobber_texture() != null, "Спрайт поплавка загружен")
@@ -75,7 +75,7 @@ func _ready() -> void:
 		fishing.call("_update_fight", 0.1)
 		_check(fishing.get_tension() < 60.0, "Отпускание кнопки ослабляет леску")
 
-		# Пять видов рыб по нарастанию сложности, 5-я — щука (1759 ₽), затем цикл продолжается.
+		# Пять видов рыб по нарастанию сложности, 5-я - щука (1759 ₽), затем цикл продолжается.
 		for i in range(4):
 			fishing.call("_complete_catch")
 			await get_tree().process_frame
@@ -83,10 +83,10 @@ func _ready() -> void:
 		_check(not GameState.is_fishing_pike_caught, "До пятого улова щука ещё не поймана")
 		fishing.call("_complete_catch")
 		await get_tree().process_frame
-		_check(fishing.get_state_name() == "CAUGHT", "Пятый улов — щука в состоянии CAUGHT")
+		_check(fishing.get_state_name() == "CAUGHT", "Пятый улов - щука в состоянии CAUGHT")
 		_check(GameState.is_fishing_pike_caught, "Флаг поимки щуки установлен в GameState")
-		_check(fishing.get("_last_fish").get("name", "") == "Щука", "Пятая рыба — Щука")
-		_check(int(fishing.get("_last_fish").get("price_rub", 0)) == 1759, "Цена щуки — 1759 ₽")
+		_check(fishing.get("_last_fish").get("name", "") == "Щука", "Пятая рыба - Щука")
+		_check(int(fishing.get("_last_fish").get("price_rub", 0)) == 1759, "Цена щуки - 1759 ₽")
 		fishing.call("_complete_catch")
 		await get_tree().process_frame
 		_check(fishing.get("_last_fish").get("name", "") == "Карась", "Шестой улов снова начинает цикл с Карася")
@@ -122,7 +122,7 @@ func _ready() -> void:
 	var chess_window := desktop._find_window("chess")
 	_check(chess_window != null, "chess.exe открывается в WindowFrame")
 	var chess: ChessMinigame = chess_window.content_container.get_child(0) as ChessMinigame
-	_check(chess != null, "Содержимое chess.exe — ChessMinigame")
+	_check(chess != null, "Содержимое chess.exe - ChessMinigame")
 	if chess:
 		_check(chess.try_move("e2", "e4"), "В свободной игре принимается стандартный ход e2->e4 (vs D_NESTER)")
 		_check(not GameState.is_chess_puzzle_solved, "Свободная игра не решает сюжетную задачу")
@@ -149,7 +149,7 @@ func _ready() -> void:
 	var shadow_window := desktop._find_window("shadow_fight_1")
 	_check(shadow_window != null, "shadow_fight_1.exe открывает окно ошибки")
 	var shadow: ShadowFightError = shadow_window.content_container.get_child(0) as ShadowFightError
-	_check(shadow != null, "Содержимое — ShadowFightError")
+	_check(shadow != null, "Содержимое - ShadowFightError")
 	if shadow:
 		_check(shadow.get_error_text().contains("критические файлы ресурсов повреждены"), "Текст ошибки про повреждённые ресурсы")
 		_check(shadow.get_error_text().contains("0x8004F012"), "Код ошибки 0x8004F012")
@@ -162,11 +162,11 @@ func _ready() -> void:
 		_check(not is_instance_valid(shadow_window) or not shadow_window.visible, "Кнопка ОК закрывает окно ошибки")
 
 	if _failures.is_empty():
-		print("GAMES FOLDER: PASS — папка «Игры» и три приложения работают.")
+		print("GAMES FOLDER: PASS - папка «Игры» и три приложения работают.")
 	else:
 		for failure in _failures:
 			printerr("FAIL: " + failure)
-		printerr("GAMES FOLDER: FAIL — %d проверок." % _failures.size())
+		printerr("GAMES FOLDER: FAIL - %d проверок." % _failures.size())
 	get_tree().quit(0 if _failures.is_empty() else 1)
 
 

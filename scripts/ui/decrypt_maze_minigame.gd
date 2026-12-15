@@ -193,7 +193,7 @@ static func get_stage_layout(diff: int, stage: int, simplified: bool = false) ->
 			]
 			goal_rect = Rect2(458, 214, 38, 38)
 	else:
-		# === СЛОЖНАЯ СЛОЖНОСТЬ (3-й этап — ЛАБИРИНТ) ===
+		# === СЛОЖНАЯ СЛОЖНОСТЬ (3-й этап - ЛАБИРИНТ) ===
 		if stage == 1:
 			var w := 24.0 + bonus
 			corridors = [

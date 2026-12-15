@@ -42,5 +42,5 @@ func _ready() -> void:
 	var win: WindowFrame = desktop._find_window("settings")
 	assert(win != null and win.visible, "Desktop.open_app('settings') открывает окно Настройки")
 
-	print("SETTINGS TEST: PASS — все проверки Настроек и LockScreen пройдены.")
+	print("SETTINGS TEST: PASS - все проверки Настроек и LockScreen пройдены.")
 	get_tree().quit(0)

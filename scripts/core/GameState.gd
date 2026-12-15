@@ -329,7 +329,7 @@ func mark_games_folder_inspected() -> void:
 ## Учёт пойманной рыбы. После третьего улова игра сама подкинет кейс.
 func register_fishing_catch(_fish_name: String) -> void:
 	fishing_catch_count += 1
-	print("[GameState] Рыбалка: поймано рыб — ", fishing_catch_count)
+	print("[GameState] Рыбалка: поймано рыб - ", fishing_catch_count)
 
 ## Награда «Рыбалки»: старый кейс с фрагментом ключа дешифрования.
 func find_game_key_fragment(fragment: String = "LENINA") -> bool:
