@@ -88,6 +88,31 @@ func _ready() -> void:
 		vfs.reset_vfs()
 		_check(vfs.files_database.has("C:\\ROOT_ACCESS\\Работа"), "reset_vfs восстановил оригинальную файловую систему")
 	
+	# Мысли рабочего стола не должны перекрывать финальный диалог и газету.
+	var thoughts := desktop.thought_box
+	for ending in [GameState.Ending.SALVATION, GameState.Ending.FALSE_TRAIL,
+			GameState.Ending.TIMEOUT, GameState.Ending.HORROR,
+			GameState.Ending.CORRUPTION, GameState.Ending.ACCIDENTAL_WIPE]:
+		ending_screen.hide()
+		GameState.start_final_timer()
+		GameState.trigger_thought("Незаконченная мысль")
+		GameState.trigger_thought("Следующая мысль")
+		_check(thoughts.is_active() and thoughts.is_typing(), "До финала %d мысль печатается" % ending)
+		GameState.trigger_ending(ending)
+		_check(not thoughts.visible and not thoughts.is_active() and not thoughts.is_typing(),
+				"Финал %d скрывает мысль и останавливает печать" % ending)
+		GameState.trigger_thought("Запоздалая мысль")
+		await get_tree().process_frame
+		_check(not thoughts.visible and thoughts.get_current_text().is_empty(),
+				"Финал %d не показывает новые мысли" % ending)
+		GameState.reset_state()
+		ending_screen.hide()
+		GameState.trigger_thought("Новое расследование")
+		thoughts.advance_interaction()
+		thoughts.advance_interaction()
+		_check(not thoughts.is_active(), "После финала %d очередь пуста" % ending)
+		thoughts.clear_thoughts()
+
 	desktop.queue_free()
 	
 	if _failures.is_empty():
