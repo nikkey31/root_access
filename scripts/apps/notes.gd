@@ -111,6 +111,11 @@ func open_note(file_name: String) -> void:
 			var node = vfs.files_database[full_path]
 			date_str = node.get("date_str", date_str)
 
+	if file_name.get_file().to_lower() == "пароли.txt":
+		if GameState:
+			GameState.has_read_passwords_note = true
+		content = _build_passwords_note_text()
+
 	file_path_label.text = full_path
 	date_label.text = date_str
 	
@@ -123,3 +128,37 @@ func open_note(file_name: String) -> void:
 		if notes_list.get_item_text(i) == file_name:
 			notes_list.select(i)
 			break
+
+func _build_passwords_note_text() -> String:
+	var diff: int = GameState.current_difficulty if GameState else 0
+	var messenger_line := ""
+	var work_line := ""
+	match diff:
+		0: # Лёгкая: слегка визуально выделены, текст максимально прямой
+			messenger_line = "[b][color=#0f4c81]веб-мессенджер: 1-я половина на стене подвала (фото в Галерее) + цена щуки из игры «Рыбалка», слитно[/color][/b]"
+			work_line = "[b][color=#0f4c81]Папка Работа: др Юджина ДДММ + папка не забыть[/color][/b]"
+		1: # Средняя: без выделения, текст более расплывчатый
+			messenger_line = "веб-мессенджер: 1-я половина на стене подвала + цена щуки из игры"
+			work_line = "Папка Работа: др Юджина ДДММ + папка не забыть"
+		_: # Сложная: без выделения, минимум конкретики
+			messenger_line = "веб-мессенджер: стена подвала + цена щуки"
+			work_line = "Папка Работа: др Юджина ДДММ + папка не забыть"
+
+	return """=== ПАРОЛИ (не терять!) ===
+
+рабочая: murzik_77_work   (старая: murzik77)
+автофорум: garage_king / murzik77
+mail.ru: murzik_77
+gmail: Murzik77!
+форум железа: garage_king_77
+скайп: simon_r77 или murzik_77 не помню
+%s
+ICQ забыл, восстанавливать
+Накладную удалил потом очистить корзину
+банк: НЕ ЗАПИСЫВАТЬ
+%s
+вайфай (мой) Rakhlinhom_77
+вайфай у брата: jenya_wifi
+домофон 380
+кодовый замок гаража 1507
+старый ноут (вход) . пусто""" % [messenger_line, work_line]

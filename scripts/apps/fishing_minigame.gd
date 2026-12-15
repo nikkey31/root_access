@@ -15,30 +15,91 @@ const SAFE_MAX: float = 80.0
 const BITE_WINDOW: float = 1.9
 const CAST_DURATION: float = 0.55
 
-const ICON_BOBBER := preload("res://assets/icons/games/fishing/bobber.png")
-const ICON_HOOK := preload("res://assets/icons/games/fishing/hook.png")
 const ICON_CASE := preload("res://assets/icons/lock.svg")
+
+var _tex_cache: Dictionary = {}
+
+func _load_tex(res_path: String) -> Texture2D:
+	if _tex_cache.has(res_path):
+		return _tex_cache[res_path]
+	var tex: Texture2D = null
+	if ResourceLoader.exists(res_path):
+		tex = load(res_path) as Texture2D
+	if tex == null:
+		var abs_path := ProjectSettings.globalize_path(res_path)
+		if FileAccess.file_exists(abs_path):
+			var img := Image.load_from_file(abs_path)
+			if img != null and not img.is_empty():
+				tex = ImageTexture.create_from_image(img)
+	_tex_cache[res_path] = tex
+	return tex
+
+func _get_bobber_icon() -> Texture2D:
+	return _load_tex("res://assets/icons/games/fishing/bobber.png")
+
+func _get_hook_icon() -> Texture2D:
+	return _load_tex("res://assets/icons/games/fishing/hook.png")
 
 const FISH_DATA := [
 	{
 		"name": "Карась",
 		"weight": 0.42,
-		"texture": preload("res://assets/icons/games/fishing/fish_crucian.png"),
+		"price_rub": 210,
+		"pull_rate": 46.0,
+		"drop_rate": 36.0,
+		"reel_speed": 36.0,
+		"safe_min": 24.0,
+		"safe_max": 84.0,
+		"texture_path": "res://assets/icons/games/fishing/fish_crucian.png",
+		"is_pike": false,
 	},
 	{
 		"name": "Окунь",
 		"weight": 0.87,
-		"texture": preload("res://assets/icons/games/fishing/fish_perch.png"),
+		"price_rub": 430,
+		"pull_rate": 53.0,
+		"drop_rate": 38.0,
+		"reel_speed": 31.0,
+		"safe_min": 29.0,
+		"safe_max": 78.0,
+		"texture_path": "res://assets/icons/games/fishing/fish_perch.png",
+		"is_pike": false,
+	},
+	{
+		"name": "Судак",
+		"weight": 1.45,
+		"price_rub": 780,
+		"pull_rate": 60.0,
+		"drop_rate": 41.0,
+		"reel_speed": 27.0,
+		"safe_min": 34.0,
+		"safe_max": 72.0,
+		"texture_path": "res://assets/icons/games/fishing/fish_crucian.png",
+		"is_pike": false,
+	},
+	{
+		"name": "Трофейный сом",
+		"weight": 3.10,
+		"price_rub": 1240,
+		"pull_rate": 68.0,
+		"drop_rate": 44.0,
+		"reel_speed": 23.0,
+		"safe_min": 39.0,
+		"safe_max": 67.0,
+		"texture_path": "res://assets/icons/games/fishing/fish_rare.png",
+		"is_pike": false,
 	},
 	{
 		"name": "Щука",
-		"weight": 2.60,
-		"texture": preload("res://assets/icons/games/fishing/fish_pike.png"),
-	},
-	{
-		"name": "Редкий трофей",
-		"weight": 4.10,
-		"texture": preload("res://assets/icons/games/fishing/fish_rare.png"),
+		"weight": 4.25,
+		"price_rub": 1759,
+		"pull_rate": 78.0,
+		"drop_rate": 49.0,
+		"reel_speed": 19.0,
+		"safe_min": 44.0,
+		"safe_max": 62.0,
+		"texture_path": "res://assets/icons/games/fishing/fish_pike.png",
+		"is_pike": true,
 	},
 ]
 
@@ -51,6 +112,7 @@ var _bobber_uv: Vector2 = Vector2(0.62, 0.66)
 var _tension: float = 40.0
 var _reel_progress: float = 0.0
 var _line_break_timer: float = 0.0
+var _fight_time: float = 0.0
 var _reeling: bool = false
 var _catches: int = 0
 var _key_found: bool = false
@@ -114,13 +176,27 @@ func _build_ui() -> void:
 	_count_label.add_theme_color_override("font_color", Color(0.2, 0.2, 0.2))
 	header.add_child(_count_label)
 
+	var lake_container := SubViewportContainer.new()
+	lake_container.stretch = true
+	lake_container.stretch_shrink = 3
+	lake_container.custom_minimum_size = Vector2(0, 210)
+	lake_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lake_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lake_container.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	lake_container.material = _make_retro_lake_material()
+	outer.add_child(lake_container)
+
+	var lake_vp := SubViewport.new()
+	lake_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	lake_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	lake_container.add_child(lake_vp)
+
 	_lake_view = LakeView.new()
 	_lake_view.game = self
-	_lake_view.custom_minimum_size = Vector2(0, 210)
-	_lake_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_lake_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_lake_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lake_view.clip_contents = true
-	outer.add_child(_lake_view)
+	lake_vp.add_child(_lake_view)
 
 	var status_panel := PanelContainer.new()
 	status_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.93, 0.91, 0.82), Color(0.35, 0.35, 0.3)))
@@ -187,7 +263,7 @@ func _build_ui() -> void:
 	outer.add_child(bottom)
 
 	_reward_icon = TextureRect.new()
-	_reward_icon.texture = ICON_HOOK
+	_reward_icon.texture = _get_hook_icon()
 	_reward_icon.custom_minimum_size = Vector2(20, 20)
 	_reward_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_reward_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -207,7 +283,7 @@ func _build_ui() -> void:
 	text_column.add_child(_catch_label)
 
 	_hint_label = Label.new()
-	_hint_label.text = "Когда поплавок дёрнется — жми «Подсечь». Потом удерживай натяжение в зелёной зоне."
+	_hint_label.text = "Когда поплавок дёрнется, жми «Подсечь». Потом удерживай натяжение в зелёной зоне."
 	_hint_label.add_theme_font_size_override("font_size", 9)
 	_hint_label.add_theme_color_override("font_color", Color(0.28, 0.28, 0.28))
 	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -234,6 +310,9 @@ func _process(delta: float) -> void:
 	if _lake_view:
 		_lake_view.queue_redraw()
 	if _tension_meter:
+		var target := _get_current_target_fish()
+		_tension_meter.safe_min = float(target.get("safe_min", SAFE_MIN))
+		_tension_meter.safe_max = float(target.get("safe_max", SAFE_MAX))
 		_tension_meter.value = _tension
 		_tension_meter.active = (_state == State.FIGHT)
 		_tension_meter.queue_redraw()
@@ -258,7 +337,10 @@ func _set_state(new_state: int) -> void:
 func _refresh_controls() -> void:
 	if _action_button == null:
 		return
-	_action_button.disabled = false
+	if _catch_overlay != null and is_instance_valid(_catch_overlay):
+		_action_button.disabled = true
+	else:
+		_action_button.disabled = false
 	match _state:
 		State.IDLE:
 			_action_button.text = "Забросить удочку"
@@ -288,6 +370,8 @@ func _refresh_controls() -> void:
 
 
 func _on_action_pressed() -> void:
+	if _catch_overlay != null and is_instance_valid(_catch_overlay):
+		return
 	match _state:
 		State.IDLE, State.CAUGHT, State.TREASURE, State.BROKEN:
 			_start_cast()
@@ -314,7 +398,7 @@ func _start_cast() -> void:
 	_cast_t = 0.0
 	_bobber_uv = Vector2(randf_range(0.55, 0.82), randf_range(0.58, 0.74))
 	_last_fish = {}
-	_reward_icon.texture = ICON_HOOK
+	_reward_icon.texture = _get_hook_icon()
 	_set_state(State.CASTING)
 	_play_audio("play_mouse_click")
 
@@ -338,21 +422,42 @@ func _miss_bite() -> void:
 
 
 func _hook_fish() -> void:
-	_tension = 42.0
+	var target := _get_current_target_fish()
+	var smin := float(target.get("safe_min", SAFE_MIN))
+	var smax := float(target.get("safe_max", SAFE_MAX))
+	_tension = (smin + smax) * 0.5
 	_reel_progress = 0.0
 	_line_break_timer = 0.0
+	_fight_time = 0.0
 	_reeling = false
 	_set_state(State.FIGHT)
 	_play_audio("play_notify")
 
 
+func _get_current_target_fish() -> Dictionary:
+	return FISH_DATA[_catches % FISH_DATA.size()]
+
+
 func _update_fight(delta: float) -> void:
+	_fight_time += delta
+	var target := _get_current_target_fish()
+	var pull_rate := float(target.get("pull_rate", 55.0))
+	var drop_rate := float(target.get("drop_rate", 38.0))
+	var reel_speed := float(target.get("reel_speed", 30.0))
+
 	var pulling := _reeling or Input.is_key_pressed(KEY_SPACE)
 	if pulling:
-		_tension += 55.0 * delta
+		_tension += pull_rate * delta
 	else:
-		_tension -= 38.0 * delta
+		_tension -= drop_rate * delta
 	_tension = clampf(_tension, 0.0, 100.0)
+
+	var safe_min := float(target.get("safe_min", SAFE_MIN))
+	var safe_max := float(target.get("safe_max", SAFE_MAX))
+
+	if _fight_time >= 2.0 and (_tension < safe_min or _tension > safe_max):
+		_escape_fish()
+		return
 
 	if _tension >= 94.0:
 		_line_break_timer += delta
@@ -362,9 +467,9 @@ func _update_fight(delta: float) -> void:
 		_break_line()
 		return
 
-	if _tension >= SAFE_MIN and _tension <= SAFE_MAX:
-		_reel_progress += 30.0 * delta
-	elif _tension > SAFE_MAX:
+	if _tension >= safe_min and _tension <= safe_max:
+		_reel_progress += reel_speed * delta
+	elif _tension > safe_max:
 		_reel_progress -= 8.0 * delta
 	else:
 		_reel_progress -= 3.0 * delta
@@ -374,10 +479,40 @@ func _update_fight(delta: float) -> void:
 		_complete_catch()
 
 
+func _apply_escape_penalty() -> void:
+	var diff: int = GameState.current_difficulty if GameState else 0
+	match diff:
+		0: # Лёгкая: ловим ту же рыбу
+			pass
+		1: # Средняя: откат на 1 рыбу назад
+			if _catches > 0:
+				_catches -= 1
+				if not _catch_log.is_empty():
+					_catch_log.pop_back()
+		_: # Сложная: всех рыб заново
+			_catches = 0
+			_catch_log.clear()
+	if GameState:
+		GameState.fishing_catch_count = _catches
+	_refresh_catch_label()
+
+
+func _escape_fish() -> void:
+	_reeling = false
+	_reel_progress = 0.0
+	_tension = 20.0
+	_apply_escape_penalty()
+	_set_state(State.BROKEN)
+	_status_label.text = "Рыба сорвалась! Индикатор вышел в красную зону."
+	_hint_label.text = "После первых 2 секунд удерживай натяжение строго в зелёной зоне."
+	_play_audio("play_error")
+
+
 func _break_line() -> void:
 	_reeling = false
 	_reel_progress = 0.0
 	_tension = 20.0
+	_apply_escape_penalty()
 	_set_state(State.BROKEN)
 	_status_label.text = "Леска лопнула! Слишком сильное натяжение."
 	_hint_label.text = "Отпускай кнопку раньше, чем индикатор дойдёт до красной зоны."
@@ -385,41 +520,101 @@ func _break_line() -> void:
 
 
 func _complete_catch() -> void:
-	if _catches >= FISH_TO_CASE and not _key_found:
-		_catch_treasure()
-		return
-
-	var fish: Dictionary = FISH_DATA[randi() % FISH_DATA.size()]
+	var fish: Dictionary = _get_current_target_fish()
 	_last_fish = fish
 	_catches += 1
 	if GameState:
 		GameState.register_fishing_catch(str(fish["name"]))
 		_catches = GameState.fishing_catch_count
 	var weight_text := ("%.2f" % float(fish["weight"])).replace(".", ",")
-	_catch_log.append("%s — %s кг" % [fish["name"], weight_text])
+	var price_rub := int(fish.get("price_rub", 200))
+	_catch_log.append("%s (%d ₽)" % [fish["name"], price_rub])
 	_refresh_catch_label()
-	_reward_icon.texture = fish["texture"]
+	_reward_icon.texture = _load_tex(str(fish.get("texture_path", "")))
 	_set_state(State.CAUGHT)
-	_status_label.text = "Пойман %s! Вес: %s кг." % [fish["name"], weight_text]
-	_hint_label.text = "Заброс снова. Чем больше улова, тем интереснее находки на дне."
+	_status_label.text = "Поймана: %s! Вес: %s кг | Цена: %d ₽." % [fish["name"], weight_text, price_rub]
+	_hint_label.text = "Можно забрасывать снова в любой момент."
 	_play_audio("play_success")
 
-	if _catches >= FISH_TO_CASE and not _key_found:
-		_status_label.text = "Три рыбы в ведре. Но что-то тяжёлое ещё висит на крючке..."
-		_hint_label.text = "Следующий заброс вытащит странную находку."
+	_show_pike_catch_dialog(fish)
+
+	if bool(fish.get("is_pike", false)):
+		if GameState:
+			GameState.is_fishing_pike_caught = true
+			match GameState.current_difficulty:
+				GameState.Difficulty.EASY:
+					if GameState.has_read_passwords_note:
+						GameState.trigger_thought("1759... Вот она, вторая часть пароля для веб-мессенджера.", true)
+				GameState.Difficulty.MEDIUM:
+					GameState.trigger_thought("А вот и щука.", false)
+				GameState.Difficulty.HARD:
+					pass
 
 
-func _catch_treasure() -> void:
-	_key_found = true
-	_catch_log.append("Старый кейс — записка с фрагментом «LENINA»")
-	_refresh_catch_label()
-	_reward_icon.texture = ICON_CASE
-	_set_state(State.TREASURE)
-	_status_label.text = "Из воды поднят старый ржавый кейс! Внутри записка: «…LENINA…»"
-	_hint_label.text = "Фрагмент ключа сохранён в деле. Осталось найти вторую часть."
-	_play_audio("play_success")
-	if GameState:
-		GameState.find_game_key_fragment("LENINA")
+var _catch_dialog: PanelContainer = null
+var _catch_overlay: Control = null
+
+func _show_pike_catch_dialog(fish: Dictionary) -> void:
+	if get_tree() and bool(get_tree().root.get_meta("is_test", false)):
+		return
+	if _catch_overlay and is_instance_valid(_catch_overlay):
+		_catch_overlay.queue_free()
+	if _catch_dialog and is_instance_valid(_catch_dialog):
+		_catch_dialog.queue_free()
+
+	var overlay := CenterContainer.new()
+	overlay.name = "PikeCatchOverlay"
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(overlay)
+	_catch_overlay = overlay
+	if _action_button:
+		_action_button.disabled = true
+
+	_catch_dialog = PanelContainer.new()
+	_catch_dialog.custom_minimum_size = Vector2(300, 0)
+	_catch_dialog.add_theme_stylebox_override("panel", _make_panel_style(Color(0.95, 0.94, 0.88), Color(0.0, 0.0, 0.5)))
+	overlay.add_child(_catch_dialog)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_top", 12)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_bottom", 12)
+	_catch_dialog.add_child(margin)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	margin.add_child(box)
+
+	var title := Label.new()
+	title.text = "УЛОВ!"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 14)
+	title.add_theme_color_override("font_color", Color(0.0, 0.0, 0.5))
+	box.add_child(title)
+
+	var info := Label.new()
+	info.text = "%s\nВес: %s кг\nСтоимость: %d ₽" % [
+		str(fish.get("name", "Щука")),
+		("%.2f" % float(fish.get("weight", 4.25))).replace(".", ","),
+		int(fish.get("price_rub", 1759)),
+	]
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info.add_theme_font_size_override("font_size", 12)
+	info.add_theme_color_override("font_color", Color.BLACK)
+	box.add_child(info)
+
+	var ok_btn := Button.new()
+	ok_btn.text = "ОК"
+	ok_btn.pressed.connect(func():
+		if is_instance_valid(overlay):
+			overlay.queue_free()
+		_catch_overlay = null
+		_catch_dialog = null
+		_refresh_controls()
+	)
+	box.add_child(ok_btn)
 
 
 func _refresh_catch_label() -> void:
@@ -445,7 +640,7 @@ func reset_minigame() -> void:
 	_bobber_uv = Vector2(0.62, 0.66)
 	if GameState:
 		GameState.fishing_catch_count = 0
-	_reward_icon.texture = ICON_HOOK
+	_reward_icon.texture = _get_hook_icon()
 	_refresh_catch_label()
 	_set_state(State.IDLE)
 
@@ -486,7 +681,7 @@ func is_key_found() -> bool:
 
 
 func get_bobber_texture() -> Texture2D:
-	return ICON_BOBBER
+	return _get_bobber_icon()
 
 
 func is_line_visible() -> bool:
@@ -520,6 +715,31 @@ func _make_panel_style(bg: Color, border: Color) -> StyleBoxFlat:
 	style.content_margin_right = 4.0
 	style.content_margin_bottom = 2.0
 	return style
+
+
+func _make_retro_lake_material() -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = """shader_type canvas_item;
+
+void fragment() {
+	vec4 col = texture(TEXTURE, UV);
+	ivec2 p = ivec2(FRAGCOORD.xy / 3.0) % 4;
+	float bayer[16] = float[](
+		0.0/16.0, 8.0/16.0, 2.0/16.0, 10.0/16.0,
+		12.0/16.0, 4.0/16.0, 14.0/16.0, 6.0/16.0,
+		3.0/16.0, 11.0/16.0, 1.0/16.0, 9.0/16.0,
+		15.0/16.0, 7.0/16.0, 13.0/16.0, 5.0/16.0
+	);
+	float threshold = bayer[p.y * 4 + p.x] - 0.5;
+	float levels = 10.0;
+	col.rgb = floor(col.rgb * levels + threshold * 0.65 + 0.5) / levels;
+	float scan = (int(FRAGCOORD.y / 3.0) % 2 == 0) ? 1.0 : 0.90;
+	COLOR = vec4(col.rgb * scan, col.a);
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	return mat
 
 
 # ---------------------------------------------------------------------------
@@ -628,6 +848,8 @@ class LakeView extends Control:
 
 class TensionMeter extends Control:
 	var value: float = 40.0
+	var safe_min: float = 24.0
+	var safe_max: float = 84.0
 	var active: bool = false
 
 	func _draw() -> void:
@@ -636,8 +858,8 @@ class TensionMeter extends Control:
 		if w < 2.0 or h < 2.0:
 			return
 		draw_rect(Rect2(0, 0, w, h), Color(0.12, 0.12, 0.12, 1))
-		var safe_left := w * FishingMinigame.SAFE_MIN / 100.0
-		var safe_width := w * (FishingMinigame.SAFE_MAX - FishingMinigame.SAFE_MIN) / 100.0
+		var safe_left := w * safe_min / 100.0
+		var safe_width := w * (safe_max - safe_min) / 100.0
 		draw_rect(Rect2(0, 2, w, h - 4), Color(0.42, 0.12, 0.1, 1))
 		draw_rect(Rect2(safe_left, 2, safe_width, h - 4), Color(0.12, 0.48, 0.16, 1))
 		for i in range(1, 10):

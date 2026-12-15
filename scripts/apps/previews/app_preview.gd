@@ -39,6 +39,16 @@ const INFO_CARD := preload("res://scenes/ui/InfoCard.tscn")
 
 const PHOTOS := [
 	{
+		"id": "photo_night_0417",
+		"texture": null,
+		"file": "IMG_0417_night.jpg",
+		"date": "25.09.2009",
+		"time": "03:11",
+		"camera": "Canon PowerShot A590 IS",
+		"resolution": "640 × 480",
+		"size": "1,4 МБ",
+	},
+	{
 		"texture": PHOTO_TRUCK,
 		"file": "IMG_2042.jpg",
 		"date": "24.09.2009",
@@ -117,6 +127,12 @@ var _photo_missing_label: Label = null
 var _photo_zoom: float = 1.0
 var _photo_pan: Vector2 = Vector2.ZERO
 var _photo_dragging: bool = false
+var _photo_shader_mat: ShaderMaterial = null
+var _exposure_slider: HSlider = null
+var _exposure_val_label: Label = null
+var _contrast_slider: HSlider = null
+var _contrast_val_label: Label = null
+var _forensic_badge: Label = null
 
 func _ready() -> void:
 	_bold_font = SystemFont.new()
@@ -424,7 +440,7 @@ func _build_terminal() -> void:
 	_build_chrome(
 		["Файл", "Правка", "Вид", "Терминал", "Справка"],
 		[{"text": "Очистить"}, {"text": "Шрифт"}, {"text": "Свойства"}],
-		"Готово к вводу  |  Tab — дополнение",
+		"Готово к вводу  |  Tab: дополнение",
 		"C:\\ROOT_ACCESS",
 		"DOS / WIN98"
 	)
@@ -569,7 +585,7 @@ func _build_maps() -> void:
 			layers_btn.text = "Слои: Транспорт" if next_state else "Слои: Метки"
 		)
 
-	var hint := _make_label("Клик по метке — карточка места", 10, C_DARK_GRAY)
+	var hint := _make_label("Клик по метке: карточка места", 10, C_DARK_GRAY)
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sidebar.add_child(hint)
 
@@ -693,7 +709,7 @@ func _build_gallery() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sidebar.add_child(spacer)
-	var hint := _make_label("Клик — выбрать,\n2× клик — открыть,\nколесо — зум,\ndrag — панорама", 10, C_DARK_GRAY)
+	var hint := _make_label("Клик: выбрать,\n2× клик: открыть,\nколесо: зум,\ndrag: панорама", 10, C_DARK_GRAY)
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sidebar.add_child(hint)
 
@@ -814,7 +830,77 @@ func _build_photo_viewer_overlay() -> void:
 	_photo_viewer_texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_photo_viewer_texture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_photo_viewer_texture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var shader := Shader.new()
+	shader.code = """
+shader_type canvas_item;
+uniform float exposure : hint_range(-1.0, 5.0) = 0.0;
+uniform float contrast : hint_range(0.5, 4.0) = 1.0;
+void fragment() {
+	vec4 tex = texture(TEXTURE, UV);
+	vec3 col = tex.rgb * pow(2.0, exposure);
+	col = (col - 0.5) * contrast + 0.5;
+	COLOR = vec4(clamp(col, 0.0, 1.0), tex.a);
+}
+"""
+	_photo_shader_mat = ShaderMaterial.new()
+	_photo_shader_mat.shader = shader
+	_photo_viewer_texture.material = _photo_shader_mat
 	_photo_viewer_viewport.add_child(_photo_viewer_texture)
+
+	_forensic_badge = _make_label("", 11, Color(0.95, 0.85, 0.35, 1.0))
+	_forensic_badge.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_forensic_badge.offset_top = -28.0
+	_forensic_badge.offset_bottom = -4.0
+	_forensic_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_forensic_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_forensic_badge.visible = false
+	_photo_viewer_viewport.add_child(_forensic_badge)
+
+	var forensic_bar := HBoxContainer.new()
+	forensic_bar.add_theme_constant_override("separation", 8)
+	vbox.add_child(forensic_bar)
+
+	var exp_lbl := _make_label("Экспозиция:", 11, Color(0.88, 0.88, 0.88, 1.0))
+	forensic_bar.add_child(exp_lbl)
+
+	var retro_widgets := preload("res://scripts/ui/retro_widgets.gd")
+	_exposure_slider = HSlider.new()
+	_exposure_slider.min_value = -1.0
+	_exposure_slider.max_value = 5.0
+	_exposure_slider.step = 0.1
+	_exposure_slider.value = 0.0
+	_exposure_slider.custom_minimum_size = Vector2(95, 18)
+	_exposure_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_exposure_slider.value_changed.connect(_on_forensic_slider_changed)
+	retro_widgets.apply_retro_slider(_exposure_slider, true)
+	forensic_bar.add_child(_exposure_slider)
+
+	_exposure_val_label = _make_label("+0.00", 11, Color(0.75, 0.92, 1.0, 1.0))
+	_exposure_val_label.custom_minimum_size = Vector2(40, 0)
+	forensic_bar.add_child(_exposure_val_label)
+
+	var con_lbl := _make_label("Контраст:", 11, Color(0.88, 0.88, 0.88, 1.0))
+	forensic_bar.add_child(con_lbl)
+
+	_contrast_slider = HSlider.new()
+	_contrast_slider.min_value = 0.5
+	_contrast_slider.max_value = 4.0
+	_contrast_slider.step = 0.05
+	_contrast_slider.value = 1.0
+	_contrast_slider.custom_minimum_size = Vector2(95, 18)
+	_contrast_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_contrast_slider.value_changed.connect(_on_forensic_slider_changed)
+	retro_widgets.apply_retro_slider(_contrast_slider, true)
+	forensic_bar.add_child(_contrast_slider)
+
+	_contrast_val_label = _make_label("1.00x", 11, Color(0.75, 0.92, 1.0, 1.0))
+	_contrast_val_label.custom_minimum_size = Vector2(42, 0)
+	forensic_bar.add_child(_contrast_val_label)
+
+	var reset_btn := _make_toolbar_button("Сброс")
+	reset_btn.tooltip_text = "Сбросить фильтры проявки"
+	reset_btn.pressed.connect(_reset_forensic_adjustments)
+	forensic_bar.add_child(reset_btn)
 
 func _open_photo_viewer() -> void:
 	if _photo_viewer_overlay == null or _photos.is_empty():
@@ -826,10 +912,54 @@ func _open_photo_viewer() -> void:
 	_photo_missing_label.visible = texture == null
 	_photo_missing_label.text = "%s\n\nФайл не найден в res://assets/photos/\nПоказан плейсхолдер." % data["file"]
 	_reset_photo_view()
+	_reset_forensic_adjustments()
 	_photo_viewer_title.text = "%s  (%d / %d)" % [data["file"], _selected_photo_index + 1, _photos.size()]
 	_photo_viewer_overlay.visible = true
 	_update_photo_title()
 	_notify_photo_viewed(data)
+
+func _on_forensic_slider_changed(_value: float) -> void:
+	if _exposure_slider == null or _contrast_slider == null:
+		return
+	set_forensic_adjustments(_exposure_slider.value, _contrast_slider.value)
+
+func _reset_forensic_adjustments() -> void:
+	if not _photos.is_empty() and str(_photos[_selected_photo_index].get("id", "")) == "photo_night_0417":
+		set_forensic_adjustments(1.0, 4.0)
+	else:
+		set_forensic_adjustments(0.0, 1.0)
+
+func set_forensic_adjustments(exposure: float, contrast: float) -> void:
+	if _exposure_slider and not is_equal_approx(_exposure_slider.value, exposure):
+		_exposure_slider.set_value_no_signal(exposure)
+	if _contrast_slider and not is_equal_approx(_contrast_slider.value, contrast):
+		_contrast_slider.set_value_no_signal(contrast)
+	if _exposure_val_label:
+		_exposure_val_label.text = "%+.2f" % exposure
+	if _contrast_val_label:
+		_contrast_val_label.text = "%.2fx" % contrast
+	if _photo_shader_mat:
+		_photo_shader_mat.set_shader_parameter("exposure", exposure)
+		_photo_shader_mat.set_shader_parameter("contrast", contrast)
+	_evaluate_forensic_clue(exposure, contrast)
+
+func _evaluate_forensic_clue(exposure: float, contrast: float) -> void:
+	if _forensic_badge == null or _photos.is_empty():
+		return
+	var data: Dictionary = _photos[_selected_photo_index]
+	var photo_id := str(data.get("id", ""))
+	if photo_id == "photo_night_0417":
+		_forensic_badge.visible = true
+		if exposure > 3.0 and contrast < 1.60:
+			_forensic_badge.text = "[ПРОЯВЛЕНО] НА СТЕНЕ ПОДВАЛА НАЦАРАПАНО: 0417"
+			_forensic_badge.add_theme_color_override("font_color", Color(0.25, 1.0, 0.45, 1.0))
+			if has_node("/root/GameState"):
+				get_node("/root/GameState").mark_photo_0417_revealed()
+		else:
+			_forensic_badge.text = "[ТЁМНЫЙ СНИМОК] Подберите Экспозицию (> +3.00) и Контраст (< 1.60)"
+			_forensic_badge.add_theme_color_override("font_color", Color(0.95, 0.82, 0.35, 1.0))
+	else:
+		_forensic_badge.visible = false
 
 func _close_photo_viewer() -> void:
 	if _photo_viewer_overlay:
@@ -1083,17 +1213,17 @@ func _build_notes() -> void:
 	text.add_theme_color_override("default_color", Color(0.1, 0.1, 0.1, 1))
 	text.text = """[color=#000080]C:\\ROOT_ACCESS\\NOTES\\пароли.txt[/color]
 
-Пароль от папки Работа — [bgcolor=#fff59d]др Юджина[/bgcolor]
+Пароль от папки Работа: [bgcolor=#fff59d]др Юджина[/bgcolor]
 (день и месяц, 4 цифры: ДДММ)
 
 Накладную удалил, надо бы потом
 очистить корзину.
 
-— не забыть посмотреть свойства фото
+- не забыть посмотреть свойства фото
   у ржавого пикапа
 
 [color=#808080]------------------------------------------------[/color]
-[color=#808080]24.09 — день рождения Юджина[/color]
+[color=#808080]24.09: день рождения Юджина[/color]
 
 █
 """

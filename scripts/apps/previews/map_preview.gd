@@ -51,7 +51,7 @@ const MARKERS := [
 		"name": "Адрес Мишель",
 		"address": "LENINA 54",
 		"card_address": "Address: LENINA 54",
-		"note": "М.",
+		"note": "М. + шах и мат в 2 хода",
 		"action": "[ Отправить группу захвата ]",
 		"action_result": "Группа захвата направлена по адресу: LENINA 54.\nОжидайте доклад с места.",
 		"pos": Vector2(0.27, 0.48),
@@ -135,7 +135,7 @@ const MARKERS := [
 		"name": "Библиотека",
 		"address": "BIBLIOTECHNAYA 6",
 		"card_address": "Address: BIBLIOTECHNAYA 6",
-		"note": "—",
+		"note": "-",
 		"action": "[ Отправить группу захвата ]",
 		"action_result": "Группа захвата направлена к Библиотеке.\nОжидайте доклад с места.",
 		"pos": Vector2(0.36, 0.36),
@@ -159,7 +159,7 @@ const MARKERS := [
 		"name": "Магазин «Продукты»",
 		"address": "SADOVAYA 20",
 		"card_address": "Address: SADOVAYA 20",
-		"note": "—",
+		"note": "-",
 		"action": "[ Отправить группу захвата ]",
 		"action_result": "Группа захвата направлена к магазину «Продукты».\nОжидайте доклад с места.",
 		"pos": Vector2(0.58, 0.13),
@@ -195,7 +195,7 @@ const MARKERS := [
 		"name": "Рынок",
 		"address": "RYNOCHNAYA 1",
 		"card_address": "Address: RYNOCHNAYA 1",
-		"note": "—",
+		"note": "-",
 		"action": "[ Отправить группу захвата ]",
 		"action_result": "Группа захвата направлена на Рынок.\nОжидайте доклад с места.",
 		"pos": Vector2(0.45, 0.57),
@@ -279,7 +279,7 @@ func _build_marker_buttons() -> void:
 		button.flat = true
 		button.focus_mode = Control.FOCUS_NONE
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		button.tooltip_text = "%s — %s" % [marker["name"], marker["address"]]
+		button.tooltip_text = "%s (%s)" % [marker["name"], marker["address"]]
 		var empty := StyleBoxEmpty.new()
 		for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 			button.add_theme_stylebox_override(state, empty)

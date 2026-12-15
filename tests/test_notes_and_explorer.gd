@@ -118,11 +118,18 @@ func _test_explorer_app() -> void:
 	_check(explorer.password_overlay.visible == true, "Окно пароля остаётся при неверном пароле")
 	_check(GameState.is_work_folder_unlocked == false, "Флаг GameState.is_work_folder_unlocked остаётся false")
 	
-	# Правильный пароль: 2409
+	# Прежний пароль 2409 больше не подходит
 	explorer.password_input.text = "2409"
 	explorer._on_password_ok_pressed()
 	await get_tree().process_frame
-	_check(explorer.password_overlay.visible == false, "Окно пароля закрывается после верного пароля 2409")
+	_check(explorer.password_overlay.visible == true, "Окно пароля остаётся при старом пароле 2409")
+	_check(GameState.is_work_folder_unlocked == false, "Флаг GameState.is_work_folder_unlocked остаётся false после 2409")
+
+	# Правильный пароль: 24098854
+	explorer.password_input.text = "24098854"
+	explorer._on_password_ok_pressed()
+	await get_tree().process_frame
+	_check(explorer.password_overlay.visible == false, "Окно пароля закрывается после верного пароля 24098854")
 	_check(GameState.is_work_folder_unlocked == true, "Флаг GameState.is_work_folder_unlocked установлен в true")
 	_check(explorer.current_path == "C:\\ROOT_ACCESS\\Работа", "Проводник открыл папку Работа")
 	

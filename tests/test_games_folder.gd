@@ -75,19 +75,46 @@ func _ready() -> void:
 		fishing.call("_update_fight", 0.1)
 		_check(fishing.get_tension() < 60.0, "Отпускание кнопки ослабляет леску")
 
-		# Три рыбы, затем гарантированный кейс с фрагментом ключа.
-		for i in range(3):
+		# Пять видов рыб по нарастанию сложности, 5-я — щука (1759 ₽), затем цикл продолжается.
+		for i in range(4):
 			fishing.call("_complete_catch")
 			await get_tree().process_frame
-		_check(GameState.fishing_catch_count == 3, "После трёх уловов счётчик рыб равен 3")
-		_check(not GameState.has_game_key_fragment, "До четвёртого улова фрагмента ключа ещё нет")
-		_check(fishing.get_catch_count() == 3, "Рыбалка помнит три пойманные рыбы")
+		_check(GameState.fishing_catch_count == 4, "После четырёх уловов счётчик рыб равен 4")
+		_check(not GameState.is_fishing_pike_caught, "До пятого улова щука ещё не поймана")
 		fishing.call("_complete_catch")
 		await get_tree().process_frame
-		_check(fishing.get_state_name() == "TREASURE", "Четвёртый улов — старый кейс")
-		_check(GameState.has_game_key_fragment, "Флаг фрагмента ключа сохранён в GameState")
-		_check(GameState.game_key_fragment == "LENINA", "Фрагмент ключа — LENINA")
-		_check(_last_notification.contains("фрагмент ключа"), "Показ уведомления о фрагменте ключа")
+		_check(fishing.get_state_name() == "CAUGHT", "Пятый улов — щука в состоянии CAUGHT")
+		_check(GameState.is_fishing_pike_caught, "Флаг поимки щуки установлен в GameState")
+		_check(fishing.get("_last_fish").get("name", "") == "Щука", "Пятая рыба — Щука")
+		_check(int(fishing.get("_last_fish").get("price_rub", 0)) == 1759, "Цена щуки — 1759 ₽")
+		fishing.call("_complete_catch")
+		await get_tree().process_frame
+		_check(fishing.get("_last_fish").get("name", "") == "Карась", "Шестой улов снова начинает цикл с Карася")
+
+		# Проверка срыва после 2 сек в красной зоне по сложностям
+		fishing.set("_catches", 3)
+		GameState.fishing_catch_count = 3
+		GameState.current_difficulty = GameState.Difficulty.EASY
+		fishing.call("_hook_fish")
+		fishing.set("_fight_time", 2.1)
+		fishing.set("_tension", 5.0)
+		fishing.call("_update_fight", 0.05)
+		_check(fishing.get_state_name() == "BROKEN" and fishing.get_catch_count() == 3, "На Лёгкой сложности при срыве остаёмся на той же рыбе")
+
+		GameState.current_difficulty = GameState.Difficulty.MEDIUM
+		fishing.call("_hook_fish")
+		fishing.set("_fight_time", 2.1)
+		fishing.set("_tension", 5.0)
+		fishing.call("_update_fight", 0.05)
+		_check(fishing.get_catch_count() == 2, "На Средней сложности при срыве откатываемся на 1 рыбу назад")
+
+		GameState.current_difficulty = GameState.Difficulty.HARD
+		fishing.call("_hook_fish")
+		fishing.set("_fight_time", 2.1)
+		fishing.set("_tension", 5.0)
+		fishing.call("_update_fight", 0.05)
+		_check(fishing.get_catch_count() == 0, "На Сложной сложности при срыве сбрасываем всех рыб заново")
+		GameState.current_difficulty = GameState.Difficulty.EASY
 
 	# --- Шахматы ------------------------------------------------------------
 	desktop.open_app("chess")
@@ -97,7 +124,10 @@ func _ready() -> void:
 	var chess: ChessMinigame = chess_window.content_container.get_child(0) as ChessMinigame
 	_check(chess != null, "Содержимое chess.exe — ChessMinigame")
 	if chess:
-		_check(chess.get_stage() == 0, "Шахматная задача стартует с первого хода")
+		_check(chess.try_move("e2", "e4"), "В свободной игре принимается стандартный ход e2->e4 (vs D_NESTER)")
+		_check(not GameState.is_chess_puzzle_solved, "Свободная игра не решает сюжетную задачу")
+		chess.load_saved_puzzle()
+		_check(chess.get_stage() == 0, "Шахматная задача стартует с первого хода после загрузки сохранения")
 		var wrong := chess.try_move("d1", "e1")
 		_check(not wrong, "Неверный ход не принимается")
 		var first := chess.try_move("e7", "e8")
@@ -108,7 +138,9 @@ func _ready() -> void:
 		_check(second, "Мат Rxe8# принимается")
 		_check(chess.is_puzzle_solved(), "Шахматная задача решена")
 		_check(GameState.is_chess_puzzle_solved, "Флаг решения сохранён в GameState")
-		_check(chess.get_history_text().contains("54"), "В истории ходов есть пасхалка «54»")
+		_check(chess.get_history_text().contains("S.RUCKLIN"), "В заголовке партии указано имя S.RUCKLIN")
+		_check(not chess.get_history_text().contains("Тихий омут"), "В истории ходов нет пометки «Тихий омут»")
+		_check(chess.get_status_text() == "МАТ!", "В строке статуса только 'МАТ!'")
 		_check(chess.get_history_text().contains("Rxe8#"), "Мат записан в историю ходов")
 
 	# --- Битый Shadow Fight -------------------------------------------------

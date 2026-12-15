@@ -197,10 +197,15 @@ func _test_terminal_netstat_chkdsk_and_composite_decrypt() -> void:
 	var read_unlocked := VFS.read_file("vault_cache.txt")
 	_check(read_unlocked.get("success", false) and read_unlocked.get("content", "") == "СЕКРЕТНЫЙ_КЛЮЧ_РАСКРЫТ", "Разблокированный составным ключом файл читается через VFS")
 
-	# Проверяем составной ключ на location.enc: decrypt -k LENINA -k 54 location.enc
+	# Проверяем защиту location.enc до открытия папки «Работа»
 	terminal._cmd_clear()
-	await terminal._cmd_decrypt(["-k", "LENINA", "-k", "54", "location.enc"])
-	_check(GameState.is_location_decrypted, "location.enc успешно дешифруется составной записью -k LENINA -k 54")
+	await terminal._cmd_decrypt(["-k", "LENINA54", "-k", "E8", "location.enc"])
+	_check(not GameState.is_location_decrypted, "location.enc нельзя расшифровать до открытия доступа к папке «Работа»")
+
+	# Открываем доступ к папке «Работа» и проверяем составной ключ на location.enc
+	GameState.is_work_folder_unlocked = true
+	await terminal._cmd_decrypt(["-k", "LENINA54", "-k", "E8", "location.enc"])
+	_check(GameState.is_location_decrypted, "location.enc успешно дешифруется составной записью -k LENINA54 -k E8 после открытия «Работа»")
 
 	# Клики клавиатуры в Терминале
 	if am:
