@@ -439,6 +439,8 @@ func _on_game_state_reset() -> void:
 		crisis_dialog.visible = false
 
 func _on_game_thought_triggered(text: String) -> void:
+	if ending_screen and ending_screen.visible:
+		return
 	if thought_box:
 		thought_box.enqueue_thought(text)
 
@@ -514,6 +516,7 @@ func _on_game_ended(ending_id: int, details: Dictionary) -> void:
 	if crisis_dialog and crisis_dialog.has_method("close_dialog"):
 		crisis_dialog.close_dialog()
 	if thought_box:
+		thought_box.clear_thoughts()
 		thought_box.set_compact_top_mode(false)
 	if final_timer_bar:
 		final_timer_bar.stop_display()
