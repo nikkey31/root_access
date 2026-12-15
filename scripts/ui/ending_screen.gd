@@ -21,6 +21,17 @@ const ENDING_IMAGES := {
 	6: "res://assets/endings/ending_6_accidental_wipe.png",
 }
 
+const ENDING_MUSIC := {
+	1: "res://assets/audio/music/ending_1_salvation.ogg",
+	2: "res://assets/audio/music/ending_2_false_trail.ogg",
+	3: "res://assets/audio/music/ending_3_timeout.ogg",
+	4: "res://assets/audio/music/ending_4_horror.ogg",
+	5: "res://assets/audio/music/ending_5_corruption.ogg",
+	6: "res://assets/audio/music/ending_6_accidental_wipe.ogg",
+}
+
+@export var show_credits := false
+
 const CREDIT_BLOCKS := [
 	{
 		"side": "left",
@@ -63,6 +74,7 @@ var _nick_prompt_label: Label = null
 var _credits_layer: Control = null
 var _credits_done_label: Label = null
 
+var _music := AudioStreamPlayer.new()
 var _sfx_players: Dictionary = {}
 var _clock_player: AudioStreamPlayer = null
 var _car_player: AudioStreamPlayer = null
@@ -71,12 +83,15 @@ var _wav_cache: Dictionary = {}
 
 var _waiting_for_click: bool = false
 var _click_received: bool = false
-var _credits_finished: bool = false
+var _can_restart: bool = false
 var _sequence_id: int = 0
 
 
 func _ready() -> void:
 	visible = false
+	_music.name = "EndingMusic"
+	add_child(_music)
+	hidden.connect(_music.stop)
 	_build_newspaper_layout()
 	_build_cinematic_layers()
 	if restart_button:
@@ -334,8 +349,8 @@ func _input(event: InputEvent) -> void:
 	if _waiting_for_click:
 		_click_received = true
 		get_viewport().set_input_as_handled()
-	elif _credits_finished:
-		_credits_finished = false
+	elif _can_restart:
+		_can_restart = false
 		get_viewport().set_input_as_handled()
 		_on_restart_pressed()
 
@@ -384,11 +399,12 @@ func _process(delta: float) -> void:
 
 func display_ending(ending_id: int, details: Dictionary = {}) -> void:
 	visible = true
+	_music.stop()
 	_sequence_id += 1
 	var seq_id := _sequence_id
 	_waiting_for_click = false
 	_click_received = false
-	_credits_finished = false
+	_can_restart = false
 	if _credits_done_label:
 		_credits_done_label.visible = false
 	for child in _credits_layer.get_children():
@@ -564,9 +580,7 @@ func _run_standard_cinematic(ending_id: int, seq_id: int) -> void:
 	_play_wav_once("res://assets/audio/camera_shutter.wav", -2.0)
 	_play_wav_once("res://assets/audio/paper_rustle.wav", -6.0)
 	_black_curtain.visible = false
-	if _newspaper_layer:
-		_newspaper_layer.visible = true
-	_start_newspaper_zoom()
+	_show_newspaper(ending_id)
 
 	_flash_rect.visible = true
 	_flash_rect.color = Color(1.0, 1.0, 1.0, 1.0)
@@ -580,7 +594,7 @@ func _run_standard_cinematic(ending_id: int, seq_id: int) -> void:
 	await get_tree().create_timer(1.0).timeout
 	if not is_inside_tree() or seq_id != _sequence_id:
 		return
-	_run_credits(seq_id)
+	_finish_reveal(seq_id)
 
 
 func _run_ending_4_cinematic(seq_id: int) -> void:
@@ -649,10 +663,8 @@ func _run_ending_4_cinematic(seq_id: int) -> void:
 	if not is_inside_tree() or seq_id != _sequence_id:
 		return
 
-	# Без дополнительных звуков: газета проявляется из черноты за 1 с
-	if _newspaper_layer:
-		_newspaper_layer.visible = true
-	_start_newspaper_zoom()
+	# Музыка начинается вместе с проявлением газеты после паузы.
+	_show_newspaper(4)
 
 	var rev_tw := create_tween()
 	rev_tw.tween_property(_black_curtain, "color:a", 0.0, 1.0)
@@ -664,7 +676,15 @@ func _run_ending_4_cinematic(seq_id: int) -> void:
 	await get_tree().create_timer(1.0).timeout
 	if not is_inside_tree() or seq_id != _sequence_id:
 		return
-	_run_credits(seq_id)
+	_finish_reveal(seq_id)
+
+
+func _show_newspaper(ending_id: int) -> void:
+	_newspaper_layer.visible = _newspaper_rect.texture != null
+	_music.stream = load(ENDING_MUSIC[ending_id]) as AudioStream
+	if _music.stream:
+		_music.play()
+	_start_newspaper_zoom()
 
 
 func _start_newspaper_zoom() -> void:
@@ -674,6 +694,14 @@ func _start_newspaper_zoom() -> void:
 	_newspaper_rect.scale = Vector2.ONE
 	var z_tw := create_tween()
 	z_tw.tween_property(_newspaper_rect, "scale", Vector2(1.03, 1.03), 12.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+func _finish_reveal(seq_id: int) -> void:
+	if show_credits:
+		await _run_credits(seq_id)
+	if is_inside_tree() and seq_id == _sequence_id:
+		_can_restart = true
+		_credits_done_label.visible = true
 
 
 func _run_credits(seq_id: int) -> void:
@@ -723,15 +751,13 @@ func _run_credits(seq_id: int) -> void:
 		await last_tw.finished
 	if not is_inside_tree() or seq_id != _sequence_id:
 		return
-	_credits_finished = true
-	if _credits_done_label:
-		_credits_done_label.visible = true
 
 
 func _on_restart_pressed() -> void:
+	_music.stop()
 	_sequence_id += 1
 	_waiting_for_click = false
-	_credits_finished = false
+	_can_restart = false
 	_stop_room_ambience()
 	emit_signal("restart_requested")
 	if has_node("/root/GameState"):
@@ -742,9 +768,10 @@ func _on_restart_pressed() -> void:
 
 
 func _on_close_pressed() -> void:
+	_music.stop()
 	_sequence_id += 1
 	_waiting_for_click = false
-	_credits_finished = false
+	_can_restart = false
 	_stop_room_ambience()
 	visible = false
 	emit_signal("close_requested")
