@@ -30,7 +30,7 @@ const ENDING_MUSIC := {
 	6: "res://assets/audio/music/ending_6_accidental_wipe.ogg",
 }
 
-@export var show_credits := false
+@export var show_credits := true
 
 const CREDIT_BLOCKS := [
 	{
