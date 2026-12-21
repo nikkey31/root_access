@@ -360,6 +360,8 @@ func mark_shadow_fight_error() -> void:
 	print("[GameState] Обнаружена ошибка CRC 0x8004F012 в shadow_fight_1.exe.")
 
 func trigger_thought(text: String, is_clue_hint: bool = false) -> void:
+	if final_ending != Ending.NONE:
+		return
 	# На сложной сложности (и средней для части подсказок) отключаются наводящие мысли об уликах
 	if is_clue_hint and current_difficulty != Difficulty.EASY:
 		return

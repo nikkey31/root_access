@@ -438,17 +438,28 @@ func _on_game_state_reset() -> void:
 	if crisis_dialog:
 		crisis_dialog.visible = false
 
-func _on_game_thought_triggered(text: String) -> void:
+func _is_ending_active() -> bool:
 	if ending_screen and ending_screen.visible:
+		return true
+	if has_node("/root/GameState") and get_node("/root/GameState").final_ending != GameState.Ending.NONE:
+		return true
+	return false
+
+func _on_game_thought_triggered(text: String) -> void:
+	if _is_ending_active():
 		return
 	if thought_box:
 		thought_box.enqueue_thought(text)
 
 func _on_game_notification_triggered(text: String) -> void:
+	if _is_ending_active():
+		return
 	if toast_banner:
 		toast_banner.show_message(text)
 
 func _on_game_hint_triggered(text: String) -> void:
+	if _is_ending_active():
+		return
 	if toast_banner:
 		toast_banner.show_hint(text)
 
@@ -513,10 +524,14 @@ func _on_crisis_phishing_accepted() -> void:
 		gs.trigger_ending(GameState.Ending.HORROR, {"reason": "phishing_geotag_leaked"})
 
 func _on_game_ended(ending_id: int, details: Dictionary) -> void:
+	_phishing_doom_pending = false
 	if crisis_dialog and crisis_dialog.has_method("close_dialog"):
 		crisis_dialog.close_dialog()
+	if toast_banner:
+		toast_banner.hide_banner()
 	if thought_box:
 		thought_box.clear_thoughts()
+		thought_box.visible = false
 		thought_box.set_compact_top_mode(false)
 	if final_timer_bar:
 		final_timer_bar.stop_display()
